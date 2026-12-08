@@ -77,10 +77,37 @@ type ArrangedEntry =
 export type BotSidebarEntryActivity = {
   /** What its row shows the owner, as the folded preview reads a bot: Needs you, unread or working. */
   signal: BotPreviewSignal
+  /** Whether this entry's home is unread (and its host is online); floats it to the top outside Agent Activity. */
+  unread?: boolean
   /** Its newest activity, ms; 0 when never active. */
   activityAt: number
   /** Nothing of it or its workers runs, waits on the owner, or is unread, and none is open. */
   asleep: boolean
+}
+
+function isUnreadActivity(activity: BotSidebarEntryActivity): boolean {
+  return activity.unread ?? activity.signal === 'unread'
+}
+
+/** Whether a sort mode floats unread entries above a divider (every mode except Agent Activity). */
+export function sortFloatsUnreadBots(sortBy: BotSidebarSortBy): boolean {
+  return sortBy !== 'smart'
+}
+
+/** Index of the first non-unread entry when a divider should separate unread from read rows, else null. */
+export function getBotSidebarUnreadDividerIndex<E>(
+  entries: readonly E[],
+  sortBy: BotSidebarSortBy,
+  isUnread: (entry: E) => boolean
+): number | null {
+  if (!sortFloatsUnreadBots(sortBy) || entries.length < 2) {
+    return null
+  }
+  let unreadCount = 0
+  while (unreadCount < entries.length && isUnread(entries[unreadCount]!)) {
+    unreadCount += 1
+  }
+  return unreadCount > 0 && unreadCount < entries.length ? unreadCount : null
 }
 
 /** How recent a row is: its newest activity, else when it was made, since a new home has none yet. */
@@ -112,26 +139,48 @@ export function arrangeBotSidebarEntries<E extends ArrangedEntry>(
         (!view.hideSleepingBots || !activity(entry).asleep))
   )
   if (view.sortBy === 'manual') {
-    return shown
+    const unread: E[] = []
+    const read: E[] = []
+    for (const entry of shown) {
+      if (isUnreadActivity(activity(entry))) {
+        unread.push(entry)
+      } else {
+        read.push(entry)
+      }
+    }
+    return [...unread, ...read]
   }
   const name = (entry: E): string => (entry.kind === 'bot' ? entry.bot.name : entry.group.name)
   if (view.sortBy === 'name') {
     const collator = new Intl.Collator(undefined, { sensitivity: 'base' })
     return shown
-      .map((entry, index) => ({ entry, index }))
+      .map((entry, index) => ({
+        entry,
+        index,
+        unreadRank: isUnreadActivity(activity(entry)) ? 0 : 1
+      }))
       .sort(
         (left, right) =>
-          collator.compare(name(left.entry), name(right.entry)) || left.index - right.index
+          left.unreadRank - right.unreadRank ||
+          collator.compare(name(left.entry), name(right.entry)) ||
+          left.index - right.index
       )
       .map(({ entry }) => entry)
   }
   // Agent Activity ranks as the folded preview and the projects' order do: Needs you, unread, working, idle.
+  // Recent floats unread entries above read ones, ranking each group by recency.
   const ranked = shown.map((entry, index) => {
-    const { signal, activityAt } = activity(entry)
+    const entryActivity = activity(entry)
+    const { signal, activityAt } = entryActivity
     return {
       entry,
       index,
-      priority: view.sortBy === 'smart' ? botPreviewSignalPriority(signal) : 0,
+      priority:
+        view.sortBy === 'smart'
+          ? botPreviewSignalPriority(signal)
+          : isUnreadActivity(entryActivity)
+            ? 0
+            : 1,
       activityAt: botSidebarEntryRecency(entry, activityAt)
     }
   })

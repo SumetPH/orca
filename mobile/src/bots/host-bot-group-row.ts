@@ -61,6 +61,7 @@ export function drawHostBotGroupEntry(
     live: !input.offline && (dot === 'working' || dot === 'permission'),
     activity: {
       asleep: Boolean(input.offline),
+      unread: !input.offline && input.homeRow.unread,
       // Its home, its room's members and its home's unread. The desktop also counts the home's
       // worker workspaces, which a phone's group entry doesn't list.
       signal: input.offline

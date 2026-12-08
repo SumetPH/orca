@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   arrangeBotSidebarEntries,
   DEFAULT_BOT_SIDEBAR_VIEW,
+  getBotSidebarUnreadDividerIndex,
   normalizeBotSidebarView,
   type BotSidebarEntryActivity
 } from './bot-sidebar-view'
@@ -106,7 +107,7 @@ describe('Bot options saved and relayed values', () => {
     ])
   })
 
-  it('Agent Activity ranks Needs you, unread, working, then idle; Recent reads recency alone', () => {
+  it('Agent Activity ranks Needs you, unread, working, then idle; Recent floats unread above recency', () => {
     const entries = [
       bot('idle', 'local'),
       bot('working', 'local'),
@@ -131,6 +132,74 @@ describe('Bot options saved and relayed values', () => {
       'idle'
     ])
     const recent = { ...DEFAULT_BOT_SIDEBAR_VIEW, sortBy: 'recent' as const }
-    expect(ids(arrangeBotSidebarEntries(entries, recent, activityOf))).toEqual(ids(entries))
+    expect(ids(arrangeBotSidebarEntries(entries, recent, activityOf))).toEqual([
+      'unread-room',
+      'idle',
+      'working',
+      'needs-you'
+    ])
+  })
+
+  it('Manual, Recent, and Name float unread bots above a divider; Agent Activity does not', () => {
+    const entries = [
+      bot('charlie', 'local'),
+      bot('bravo', 'local'),
+      group('delta-room', 'local'),
+      bot('alpha', 'local')
+    ]
+    const unreadSet = new Set(['delta-room', 'alpha'])
+    const activityAt: Record<string, number> = {
+      charlie: 40,
+      bravo: 30,
+      'delta-room': 10,
+      alpha: 20
+    }
+    const activityOf = (entry: Entry): BotSidebarEntryActivity => ({
+      asleep: false,
+      unread: unreadSet.has(entry.id),
+      signal: entry.id === 'bravo' ? 'attention' : unreadSet.has(entry.id) ? 'unread' : null,
+      activityAt: activityAt[entry.id]!
+    })
+    const isUnread = (entry: Entry) => unreadSet.has(entry.id)
+
+    // Manual preserves saved order within unread and read groups.
+    const manualArranged = arrangeBotSidebarEntries(
+      entries,
+      { ...DEFAULT_BOT_SIDEBAR_VIEW, sortBy: 'manual' },
+      activityOf
+    )
+    expect(ids(manualArranged)).toEqual(['delta-room', 'alpha', 'charlie', 'bravo'])
+    expect(getBotSidebarUnreadDividerIndex(manualArranged, 'manual', isUnread)).toBe(2)
+
+    // Name sorts A-Z within unread and read groups.
+    const nameArranged = arrangeBotSidebarEntries(
+      entries,
+      { ...DEFAULT_BOT_SIDEBAR_VIEW, sortBy: 'name' },
+      activityOf
+    )
+    expect(ids(nameArranged)).toEqual(['alpha', 'delta-room', 'bravo', 'charlie'])
+    expect(getBotSidebarUnreadDividerIndex(nameArranged, 'name', isUnread)).toBe(2)
+
+    // Recent sorts by recency within unread and read groups.
+    const recentArranged = arrangeBotSidebarEntries(
+      entries,
+      { ...DEFAULT_BOT_SIDEBAR_VIEW, sortBy: 'recent' },
+      activityOf
+    )
+    expect(ids(recentArranged)).toEqual(['alpha', 'delta-room', 'charlie', 'bravo'])
+    expect(getBotSidebarUnreadDividerIndex(recentArranged, 'recent', isUnread)).toBe(2)
+
+    // Agent Activity never uses the unread divider.
+    const smartArranged = arrangeBotSidebarEntries(
+      entries,
+      { ...DEFAULT_BOT_SIDEBAR_VIEW, sortBy: 'smart' },
+      activityOf
+    )
+    expect(ids(smartArranged)).toEqual(['bravo', 'alpha', 'delta-room', 'charlie'])
+    expect(getBotSidebarUnreadDividerIndex(smartArranged, 'smart', isUnread)).toBeNull()
+
+    // Divider disappears when all rows are unread or none are unread.
+    expect(getBotSidebarUnreadDividerIndex(entries, 'manual', () => true)).toBeNull()
+    expect(getBotSidebarUnreadDividerIndex(entries, 'manual', () => false)).toBeNull()
   })
 })
