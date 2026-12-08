@@ -8,6 +8,9 @@ import {
 const states: [string, BotAvatarBadgeState][] = [
   ['Available', { status: 'active', sleeping: false }],
   ['Done', { status: 'done', sleeping: false }],
+  ['Done (unread)', { status: 'active', sleeping: false, unread: true }],
+  ['Done (unread, sleeping)', { status: 'active', sleeping: true, unread: true }],
+  ['Group done (unread)', { status: null, sleeping: false, unread: true }],
   ['Sleeping', { status: 'active', sleeping: true }],
   ['Working', { status: 'working', sleeping: false }],
   ['Monitoring', { status: 'monitoring', sleeping: false }],
@@ -21,7 +24,10 @@ const states: [string, BotAvatarBadgeState][] = [
     {
       status: 'active',
       sleeping: false,
-      stopTip: { title: 'Usage limit reached', detail: 'Resumes Mon, Nov 30, 8:13 PM' }
+      stopTip: {
+        title: 'Usage limit reached',
+        detail: 'Resumes Mon, Nov 30, 8:13 PM'
+      }
     }
   ],
   ['No status', { status: null, sleeping: false }]

@@ -1,6 +1,6 @@
 // A bot picture's corner badge, drawn the same in both card styles: worktree cards size theirs per style.
 import type React from 'react'
-import { Moon } from 'lucide-react'
+import { Check, Moon } from 'lucide-react'
 import { GaugeMaxIcon } from '@/components/icons/GaugeMaxIcon'
 import { STATE_INDICATOR_TOOLTIP_DELAY_MS } from '@/components/agent/status/StateIndicatorTooltip'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -17,6 +17,8 @@ import type { UsageLimitStopBadgeTip } from './BotUsageLimitMark'
 const ICON_STATUSES = new Set<WorktreeStatus | null>(['monitoring', 'permission', 'unconfirmed'])
 // The quiet statuses a sleeping home shows as a moon.
 const QUIET_STATUSES = new Set<WorktreeStatus | null>(['active', 'done', 'inactive'])
+// Quiet active/done states plus null (BotGroupRow returns null when idle).
+const DONE_BADGE_STATUSES = new Set<WorktreeStatus | null>(['active', 'done', null])
 // A real stop (. ! ? 。 …) or a colon, possibly inside closing quotes or brackets, spaced as French
 // « … » is; a bare ")" is not one.
 const ALREADY_STOPPED = /[\p{Sentence_Terminal}\u2026:\uFF1A][\s\p{Pe}\p{Pf}"']*$/u
@@ -27,6 +29,12 @@ export type BotAvatarBadgeState = {
   sleeping: boolean
   /** Stopped on a usage limit while quiet: a solid amber gauge badge, with this as its tooltip. */
   stopTip?: UsageLimitStopBadgeTip | null
+  /** Finished work waiting to be read: shows a green checkmark badge when quiet. */
+  unread?: boolean
+}
+
+function showsUnreadDoneBadge({ status, stopTip, unread }: BotAvatarBadgeState): boolean {
+  return !stopTip && Boolean(unread) && DONE_BADGE_STATUSES.has(status)
 }
 
 // Why: screen readers get the tip's two lines as two sentences, stopped in the title's language
@@ -48,9 +56,11 @@ export function useBotAvatarBadgeSleeping(
   return useAppStore((s) => QUIET_STATUSES.has(status) && selectIsSleepingWorktree(s, workspaceId))
 }
 
-function hasAvatarStatusBadge({ status, sleeping, stopTip }: BotAvatarBadgeState): boolean {
+function hasAvatarStatusBadge(state: BotAvatarBadgeState): boolean {
+  const { status, sleeping, stopTip } = state
   return (
     Boolean(stopTip) ||
+    showsUnreadDoneBadge(state) ||
     (status !== null && (sleeping || (status !== 'active' && status !== 'done')))
   )
 }
@@ -60,17 +70,21 @@ function hasAvatarStatusBadge({ status, sleeping, stopTip }: BotAvatarBadgeState
 export function botAvatarBadgeCutout({
   status,
   sleeping,
-  stopTip = null
+  stopTip = null,
+  unread = false
 }: BotAvatarBadgeState): React.CSSProperties | undefined {
-  if (!hasAvatarStatusBadge({ status, sleeping, stopTip })) {
+  const state = { status, sleeping, stopTip, unread }
+  if (!hasAvatarStatusBadge(state)) {
     return undefined
   }
-  // The usage-limit badge is a 16px disc; status icons are 12px and dots 8px.
+  // The usage-limit badge is a 16px disc; unread done is 14px; status icons are 12px and dots 8px.
   const radius = stopTip
     ? 10
-    : ICON_STATUSES.has(status) || (sleeping && QUIET_STATUSES.has(status))
-      ? 8
-      : 6
+    : showsUnreadDoneBadge(state)
+      ? 9
+      : ICON_STATUSES.has(status) || (sleeping && QUIET_STATUSES.has(status))
+        ? 8
+        : 6
   return {
     maskImage: `radial-gradient(circle at calc(100% - 3px) calc(100% - 3px), transparent ${radius}px, #000 ${radius + 0.5}px)`,
     // A stopped bot's picture fades so the amber badge carries the row.
@@ -82,7 +96,8 @@ export function botAvatarBadgeCutout({
 export function BotAvatarStatusBadge({
   status,
   sleeping,
-  stopTip = null
+  stopTip = null,
+  unread = false
 }: BotAvatarBadgeState): React.JSX.Element | null {
   const t = useTranslate()
   const anchor = 'absolute right-[3px] bottom-[3px] flex size-0 items-center justify-center'
@@ -107,6 +122,20 @@ export function BotAvatarStatusBadge({
             <div className="text-background/70">{stopTip.detail}</div>
           </TooltipContent>
         </Tooltip>
+      </span>
+    )
+  }
+  if (showsUnreadDoneBadge({ status, sleeping, stopTip, unread })) {
+    const label = getWorktreeStatusLabel('done')
+    return (
+      <span data-worktree-card-status-slot="" className={anchor}>
+        <span
+          className="flex size-3.5 shrink-0 items-center justify-center rounded-full bg-workspace-status-review text-white"
+          aria-hidden
+        >
+          <Check className="size-2.5" strokeWidth={3} />
+        </span>
+        <span className="sr-only">{label}</span>
       </span>
     )
   }

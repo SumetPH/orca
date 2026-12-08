@@ -1,12 +1,16 @@
-import React, { memo } from 'react'
+import React, { memo, useState } from 'react'
+import { createAgentStatusEpochSelector } from '@/lib/agent-status/evidence/agent-status-epoch-selector'
 import { useWorktreeActivityStatus } from '@/components/sidebar/workspace-card/activity/use-worktree-activity-status'
 import { WORKTREE_CARD_SURFACE_CLASS_NAME } from '@/components/sidebar/workspace-card/surface/worktree-card-surface'
 import { useTranslate } from '@/i18n/use-translate'
 import { useBotHostOffline } from '@/lib/bot-host-views'
 import { cn } from '@/lib/class-names'
+import { useAppStore } from '@/store'
+import type { AppState } from '@/store/types'
 import type { Bot } from '../../../../shared/bot-types'
 import type { BotGroup } from '../../../../shared/bots/bot-group'
 import { botGroupFaces } from '../../../../shared/bots/bot-group-face-layout'
+import { botGroupStatus } from '../../../../shared/bots/bot-group-status'
 import { foldBotStatus } from '../../../../shared/bots/bot-row-status'
 import { botGroupMemberBots } from '../../../../shared/bots/bot-sidebar-entries'
 import {
@@ -115,13 +119,11 @@ export const BotSearchResultRow = memo(function BotSearchResultRow({
       {entry.kind === 'bot' ? (
         <BotResultPicture bot={entry.bot} home={entry.home} />
       ) : (
-        <span className="mr-2 shrink-0">
-          <BotGroupFaces
-            faces={botGroupFaces(botGroupMemberBots(entry.group, botsById), (bot) => bot.id)}
-            className="size-8"
-            slot={32}
-          />
-        </span>
+        <BotGroupResultPicture
+          group={entry.group}
+          home={entry.home}
+          members={botGroupMemberBots(entry.group, botsById)}
+        />
       )}
       <span className="flex min-w-0 flex-1 flex-col">
         {/* Paused reads in words and a muted color, not opacity, so its marks keep full contrast. */}
@@ -145,12 +147,48 @@ export const BotSearchResultRow = memo(function BotSearchResultRow({
   )
 })
 
+const createBotGroupStatusSelector = () =>
+  createAgentStatusEpochSelector((state: AppState, group: Pick<BotGroup, 'members' | 'threads'>) =>
+    botGroupStatus(group, state.agentStatusByPaneKey, Date.now())
+  )
+
+function BotGroupResultPicture({
+  group,
+  home,
+  members
+}: {
+  group: BotGroup
+  home: FolderWorkspace
+  members: readonly Bot[]
+}): React.JSX.Element {
+  const [selectGroupStatus] = useState(createBotGroupStatusSelector)
+  const status = useAppStore((state) => selectGroupStatus(state, group))
+  const badge = {
+    status,
+    sleeping: false,
+    unread: home.isUnread
+  }
+  return (
+    <span className="relative mr-2 shrink-0">
+      <span className="flex" style={botAvatarBadgeCutout(badge)}>
+        <BotGroupFaces
+          faces={botGroupFaces(members, (bot) => bot.id)}
+          className="size-8"
+          slot={32}
+        />
+      </span>
+      <BotAvatarStatusBadge {...badge} />
+    </span>
+  )
+}
+
 function BotResultPicture({ bot, home }: { bot: Bot; home: FolderWorkspace }): React.JSX.Element {
   const offline = useBotHostOffline(bot.hostId)
   const status = foldBotStatus(useWorktreeActivityStatus(folderWorkspaceKey(home.id)), bot.paused)
   const badge = {
     status: offline || status === 'inactive' ? null : status,
-    sleeping: useBotAvatarBadgeSleeping(folderWorkspaceKey(home.id), status)
+    sleeping: useBotAvatarBadgeSleeping(folderWorkspaceKey(home.id), status),
+    unread: home.isUnread && !offline && !bot.paused
   }
   return (
     <span className={cn('relative mr-2 shrink-0', (bot.paused || offline) && 'opacity-60')}>
