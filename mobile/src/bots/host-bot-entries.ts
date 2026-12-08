@@ -334,6 +334,7 @@ export function drawHostBotEntries(
       },
       activity: {
         ...hostBotActivity(preview, botFacts.line, offline, [drawnHome, ...lines]),
+        unread: !offline && Boolean(preview.unread),
         // Other people's work never moves it up the list.
         activityAt: activityAt([home.row, ...statusWorkers])
       }

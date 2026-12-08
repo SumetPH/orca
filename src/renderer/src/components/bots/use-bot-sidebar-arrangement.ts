@@ -134,7 +134,8 @@ export function useBotSidebarArrangement(
   entries: readonly Entry[],
   homeWorkers: readonly BotHomeWorkersEntry[],
   asleepIds: ReadonlySet<string>,
-  sortSignals: ReadonlyMap<string, BotPreviewSignal>
+  sortSignals: ReadonlyMap<string, BotPreviewSignal>,
+  unreadIds?: ReadonlySet<string>
 ): Entry[] {
   const view = useAppStore((s) => s.botSidebarView)
   // Read so a share coming or going re-arranges the list.
@@ -181,6 +182,7 @@ export function useBotSidebarArrangement(
       const room = roomStatuses.get(entry.id)
       return {
         asleep: asleepIds.has(entry.id),
+        unread: unreadIds ? unreadIds.has(entry.id) : entry.home.isUnread,
         signal:
           entry.kind === 'bot'
             ? (sortSignals.get(entry.id) ?? null)
