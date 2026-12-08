@@ -13,7 +13,12 @@
   --ring: var(--chat-focus-ring);
   /* Icons, gaps and row heights follow the UI size: 4px at the 13px default (UI size 14px). */
   --spacing: calc(var(--chat-ui-size) / 3.5);
+  --font-weight-normal: var(--chat-font-weight, 400);
+  --font-weight-medium: var(--chat-font-weight-medium, 500);
+  --font-weight-semibold: var(--chat-font-weight-semibold, 600);
+  --font-weight-bold: var(--chat-font-weight-bold, 700);
   font-family: var(--chat-font-family, var(--font-sans));
+  font-weight: var(--chat-font-weight, 400);
   letter-spacing: 0;
 }
 

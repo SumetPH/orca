@@ -1,13 +1,17 @@
 import {
   DEFAULT_NATIVE_CHAT_CODE_FONT_SIZE,
   DEFAULT_NATIVE_CHAT_FONT_SIZE,
+  DEFAULT_NATIVE_CHAT_FONT_WEIGHT,
   DEFAULT_NATIVE_CHAT_LINE_HEIGHT,
   MAX_NATIVE_CHAT_CODE_FONT_SIZE,
   MAX_NATIVE_CHAT_FONT_SIZE,
+  MAX_NATIVE_CHAT_FONT_WEIGHT,
   MAX_NATIVE_CHAT_LINE_HEIGHT,
   MIN_NATIVE_CHAT_CODE_FONT_SIZE,
   MIN_NATIVE_CHAT_FONT_SIZE,
+  MIN_NATIVE_CHAT_FONT_WEIGHT,
   MIN_NATIVE_CHAT_LINE_HEIGHT,
+  STEP_NATIVE_CHAT_FONT_WEIGHT,
   normalizeNativeChatAppearanceSettings,
   resetNativeChatAppearanceSettings,
   resolveNativeChatAppearanceSettings,
@@ -112,6 +116,24 @@ export function AppearanceChatSection({
           integer
           suffix={t('settings.appearance.chat.pixels', 'px')}
           onChange={(codeFontSize) => update({ codeFontSize })}
+        />
+      </SearchableSetting>
+      <SearchableSetting
+        id={entries.fontWeight.targetSectionId}
+        {...entries.fontWeight}
+        forceVisible={forceVisiblePrimary}
+      >
+        <NumberField
+          label={entries.fontWeight.title}
+          description={entries.fontWeight.description}
+          value={appearance.fontWeight}
+          defaultValue={DEFAULT_NATIVE_CHAT_FONT_WEIGHT}
+          min={MIN_NATIVE_CHAT_FONT_WEIGHT}
+          max={MAX_NATIVE_CHAT_FONT_WEIGHT}
+          step={STEP_NATIVE_CHAT_FONT_WEIGHT}
+          integer
+          placeholder={`${MIN_NATIVE_CHAT_FONT_WEIGHT}-${MAX_NATIVE_CHAT_FONT_WEIGHT}`}
+          onChange={(fontWeight) => update({ fontWeight })}
         />
       </SearchableSetting>
       <SearchableSetting

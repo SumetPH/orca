@@ -11,7 +11,7 @@ function tokenStyle(token: SyntaxToken): CSSProperties {
       style.fontStyle = 'italic'
     }
     if (fontStyle & SYNTAX_FONT_STYLE.bold) {
-      style.fontWeight = 'bold'
+      style.fontWeight = 'var(--chat-font-weight-bold, bold)'
     }
     const underline = Boolean(fontStyle & SYNTAX_FONT_STYLE.underline)
     const strikethrough = Boolean(fontStyle & SYNTAX_FONT_STYLE.strikethrough)
