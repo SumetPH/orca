@@ -6,7 +6,8 @@ import {
   DEFAULT_NATIVE_CHAT_FONT_SIZE,
   DEFAULT_NATIVE_CHAT_LINE_HEIGHT,
   resolveNativeChatAppearanceSettings,
-  resolveNativeChatFontSizes
+  resolveNativeChatFontSizes,
+  resolveNativeChatFontWeights
 } from '../../../../../shared/native-chat/settings/native-chat-appearance-settings'
 import { DEFAULT_APP_FONT_FAMILY } from '../../../../../shared/app-lifecycle/appearance/app-font-family'
 import { resolveConfiguredTerminalColors } from '../../../../../shared/terminal-themes/terminal-theme-selection'
@@ -46,6 +47,10 @@ export const BOT_GROUP_TRANSCRIPT_COLUMN_CLASS =
 export type NativeChatAppearanceStyle = CSSProperties &
   Record<`--${string}`, string | number> & {
     '--chat-font-size': string
+    '--chat-font-weight': number
+    '--chat-font-weight-medium': number
+    '--chat-font-weight-semibold': number
+    '--chat-font-weight-bold': number
     '--chat-ui-font-size': string
     '--chat-line-height': string
     '--chat-prose-line-height': string
@@ -214,8 +219,13 @@ export function nativeChatAppearanceStyle(
       : Math.round(fontSize * appearance.lineHeight)
   const font = buildFontFamily(settings?.terminalFontFamily ?? '')
   const codeFont = matching ? font : resolveEditorFontStack(settings)
+  const fontWeights = resolveNativeChatFontWeights(appearance.fontWeight)
   const style: NativeChatAppearanceStyle = {
     '--chat-font-size': `${fontSize}px`,
+    '--chat-font-weight': fontWeights.normal,
+    '--chat-font-weight-medium': fontWeights.medium,
+    '--chat-font-weight-semibold': fontWeights.semibold,
+    '--chat-font-weight-bold': fontWeights.bold,
     '--chat-ui-font-size': `${uiFontSize}px`,
     '--chat-line-height': `${lineHeightPx}px`,
     '--chat-prose-line-height': `${proseLineHeightPx}px`,

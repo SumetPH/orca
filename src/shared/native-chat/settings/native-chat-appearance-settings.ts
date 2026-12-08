@@ -3,6 +3,8 @@ import type { NativeChatProviderChoices } from './native-chat-providers'
 export type NativeChatAppearanceSettings = {
   /** Absent: the system UI font while the IDE font is the default, else the IDE font. */
   fontFamily?: string
+  /** Chat font weight, 100–900; absent = 400. */
+  fontWeight?: number
   /** Chat text size in px, 12–28; absent = 13. Explicit 14 was stored as absent before 13. */
   fontSize?: number
   /** Code text size in px, 10–24; absent = 12. */
@@ -81,6 +83,10 @@ export function nativeChatShowsCiResultLines(
 export const MIN_NATIVE_CHAT_FONT_SIZE = 12
 export const MAX_NATIVE_CHAT_FONT_SIZE = 28
 export const DEFAULT_NATIVE_CHAT_FONT_SIZE = 13
+export const MIN_NATIVE_CHAT_FONT_WEIGHT = 100
+export const MAX_NATIVE_CHAT_FONT_WEIGHT = 900
+export const STEP_NATIVE_CHAT_FONT_WEIGHT = 100
+export const DEFAULT_NATIVE_CHAT_FONT_WEIGHT = 400
 export const MIN_NATIVE_CHAT_CODE_FONT_SIZE = 10
 export const MAX_NATIVE_CHAT_CODE_FONT_SIZE = 24
 export const DEFAULT_NATIVE_CHAT_CODE_FONT_SIZE = 12
@@ -91,6 +97,7 @@ export const DEFAULT_NATIVE_CHAT_CONTRAST = 100
 
 const APPEARANCE_SETTING_KEYS = new Set([
   'fontFamily',
+  'fontWeight',
   'fontSize',
   'codeFontSize',
   'lineHeight',
@@ -121,6 +128,12 @@ export function normalizeNativeChatAppearanceSettings(
   }
   const fontFamily =
     'fontFamily' in value && typeof value.fontFamily === 'string' ? value.fontFamily.trim() : ''
+  const fontWeight = normalizeSize(
+    'fontWeight' in value ? value.fontWeight : undefined,
+    MIN_NATIVE_CHAT_FONT_WEIGHT,
+    MAX_NATIVE_CHAT_FONT_WEIGHT,
+    DEFAULT_NATIVE_CHAT_FONT_WEIGHT
+  )
   const fontSize = normalizeSize(
     'fontSize' in value ? value.fontSize : undefined,
     MIN_NATIVE_CHAT_FONT_SIZE,
@@ -144,6 +157,7 @@ export function normalizeNativeChatAppearanceSettings(
       Object.entries(value).filter(([key]) => !APPEARANCE_SETTING_KEYS.has(key))
     ),
     ...(fontFamily ? { fontFamily } : {}),
+    ...(fontWeight !== DEFAULT_NATIVE_CHAT_FONT_WEIGHT ? { fontWeight } : {}),
     ...(fontSize !== DEFAULT_NATIVE_CHAT_FONT_SIZE ? { fontSize } : {}),
     ...(codeFontSize !== DEFAULT_NATIVE_CHAT_CODE_FONT_SIZE ? { codeFontSize } : {}),
     ...(lineHeight !== DEFAULT_NATIVE_CHAT_LINE_HEIGHT ? { lineHeight } : {}),
@@ -160,6 +174,7 @@ export function resolveNativeChatAppearanceSettings(
   const normalized = normalizeNativeChatAppearanceSettings(value)
   return {
     fontFamily: normalized?.fontFamily ?? '',
+    fontWeight: normalized?.fontWeight ?? DEFAULT_NATIVE_CHAT_FONT_WEIGHT,
     fontSize: normalized?.fontSize ?? DEFAULT_NATIVE_CHAT_FONT_SIZE,
     codeFontSize: normalized?.codeFontSize ?? DEFAULT_NATIVE_CHAT_CODE_FONT_SIZE,
     lineHeight: normalized?.lineHeight ?? DEFAULT_NATIVE_CHAT_LINE_HEIGHT,
@@ -189,6 +204,26 @@ export function resolveNativeChatFontSizes(
     codeFontSize,
     lineHeightPx: Math.round((fontSize * 20) / DEFAULT_NATIVE_CHAT_FONT_SIZE),
     matching
+  }
+}
+
+export function resolveNativeChatFontWeights(fontWeight: number): {
+  normal: number
+  medium: number
+  semibold: number
+  bold: number
+} {
+  const normal = normalizeSize(
+    fontWeight,
+    MIN_NATIVE_CHAT_FONT_WEIGHT,
+    MAX_NATIVE_CHAT_FONT_WEIGHT,
+    DEFAULT_NATIVE_CHAT_FONT_WEIGHT
+  )
+  return {
+    normal,
+    medium: Math.min(MAX_NATIVE_CHAT_FONT_WEIGHT, normal + 100),
+    semibold: Math.min(MAX_NATIVE_CHAT_FONT_WEIGHT, normal + 200),
+    bold: Math.min(MAX_NATIVE_CHAT_FONT_WEIGHT, normal + 300)
   }
 }
 

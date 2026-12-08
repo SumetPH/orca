@@ -93,6 +93,24 @@ const getChatAppearanceCatalog = createLocalizedCatalog(
           )
         ]
       },
+      fontWeight: {
+        targetSectionId: 'chat-font-weight',
+        title: translate('settings.appearance.chat.fontWeight', 'Font weight'),
+        description: translate(
+          'settings.appearance.chat.fontWeightDescription',
+          'Text thickness for messages, activity, and the message box.'
+        ),
+        keywords: [
+          translate('settings.appearance.chat.title', 'Chat UI'),
+          ...translateSearchKeyword(
+            'settings.appearance.chat.fontWeightKeywordFontWeight',
+            'font weight'
+          ),
+          ...translateSearchKeyword('settings.appearance.chat.fontWeightKeywordWeight', 'weight'),
+          ...translateSearchKeyword('settings.appearance.chat.fontWeightKeywordBold', 'bold'),
+          ...translateSearchKeyword('settings.appearance.chat.fontKeywordTypography', 'typography')
+        ]
+      },
       lineHeight: {
         targetSectionId: 'chat-line-height',
         title: translate('settings.appearance.chat.lineHeight', 'Line height'),

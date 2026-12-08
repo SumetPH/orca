@@ -17,7 +17,8 @@ function formatting(theme: 'light' | 'dark', fontStyle: number): TokenStyle {
   ].filter(Boolean)
   return {
     [`--syntax-${theme}-font-style`]: fontStyle & SYNTAX_FONT_STYLE.italic ? 'italic' : 'normal',
-    [`--syntax-${theme}-font-weight`]: fontStyle & SYNTAX_FONT_STYLE.bold ? 'bold' : 'normal',
+    [`--syntax-${theme}-font-weight`]:
+      fontStyle & SYNTAX_FONT_STYLE.bold ? 'var(--chat-font-weight-bold, bold)' : 'inherit',
     [`--syntax-${theme}-decoration`]: decorations.join(' ') || 'none'
   }
 }
