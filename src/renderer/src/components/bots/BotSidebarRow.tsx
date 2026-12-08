@@ -122,7 +122,8 @@ export function BotSidebarRow({
   const badge = {
     status: badgeStatus,
     sleeping: useBotAvatarBadgeSleeping(workspaceId, badgeStatus),
-    stopTip
+    stopTip,
+    unread: isUnread && status !== 'working'
   }
   return (
     <ContextMenu>
