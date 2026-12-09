@@ -138,8 +138,6 @@ function Page({
           sortedListItems={items}
           listSort={null}
           onListSortChange={noop}
-          selectedRowKey={null}
-          selectedExternalKey={null}
           relativeNow={NOW}
           repoMap={new Map()}
           worktreeMap={new Map()}

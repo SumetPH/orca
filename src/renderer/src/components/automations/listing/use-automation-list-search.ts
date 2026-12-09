@@ -170,7 +170,7 @@ export function useAutomationListSearch({
   const hostRowCount = hostRows.length + hostExternalEntries.length
   const visibleRowCount = filteredRows.length + filteredExternalAutomationEntries.length
 
-  // Align detail/highlight with the first visible match when search hides selection; no matches preserve detail.
+  // Keep the detail selection in the search results when possible.
   useEffect(() => {
     if (activeListSearchQuery === null) {
       return

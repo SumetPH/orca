@@ -29,7 +29,7 @@ import {
   isAutomationListFilterActive,
   type AutomationListFilter,
   type AutomationListSort,
-  type AutomationListSortField,
+  nextAutomationListSort,
   type AutomationListViewItem
 } from './automation-list-view'
 import {
@@ -87,9 +87,7 @@ export type AutomationsListPanelProps = {
   /** Both collections as one list in render order; the sort spans local and external rows. */
   sortedListItems: readonly AutomationListViewItem[]
   listSort: AutomationListSort | null
-  onListSortChange: (field: AutomationListSortField) => void
-  selectedRowKey: string | null
-  selectedExternalKey: string | null
+  onListSortChange: (sort: AutomationListSort | null) => void
   relativeNow: number
   repoMap: ReadonlyMap<string, Repo>
   worktreeMap: ReadonlyMap<string, Worktree>
@@ -136,14 +134,11 @@ export function AutomationsListPanel(props: AutomationsListPanelProps): React.JS
     onListFilterChange,
     searchCounts,
     hostCatalog,
-    uncheckedHostsLine,
     onSelectHost,
     onRecoverHost,
     sortedListItems,
     listSort,
     onListSortChange,
-    selectedRowKey,
-    selectedExternalKey,
     relativeNow,
     repoMap,
     worktreeMap,
@@ -173,7 +168,12 @@ export function AutomationsListPanel(props: AutomationsListPanelProps): React.JS
   const listRef = useRef<HTMLDivElement>(null)
   // Use the Filters toolbar as focus fallback now that it owns host controls.
   const toolbarRef = useRef<HTMLDivElement>(null)
-  const pendingKeyboardScrollRef = useRef(false)
+  const [searchCursor, setSearchCursor] = React.useState<Pick<
+    AutomationListViewItem,
+    'kind' | 'id'
+  > | null>(null)
+  const selectedRowKey = searchCursor?.kind === 'local' ? searchCursor.id : null
+  const selectedExternalKey = searchCursor?.kind === 'external' ? searchCursor.id : null
   const [sentinel, scrolledUnder] = useScrolledUnder()
   const { groups, showHost, orderedItems } = useAutomationListGroups({
     sortedListItems,
@@ -206,34 +206,15 @@ export function AutomationsListPanel(props: AutomationsListPanelProps): React.JS
       if (!next) {
         return
       }
-      const alreadySelected =
-        next.kind === 'local'
-          ? selectedExternalKey === null && selectedRowKey === next.id
-          : selectedExternalKey === next.id
-      if (alreadySelected) {
+      if (searchCursor?.kind === next.kind && searchCursor.id === next.id) {
         listRef.current
           ?.querySelector('[data-current="true"]')
           ?.scrollIntoView({ block: 'nearest' })
         return
       }
-      pendingKeyboardScrollRef.current = true
-      if (next.kind === 'local') {
-        selectExternalKey(null)
-        selectAutomationRow(next.id)
-      } else {
-        selectAutomationRow(null)
-        selectExternalKey(next.id)
-        setActivePaneTab('overview')
-      }
+      setSearchCursor(next)
     },
-    [
-      selectAutomationRow,
-      selectExternalKey,
-      selectedExternalKey,
-      selectedRowKey,
-      setActivePaneTab,
-      visibleItems
-    ]
+    [searchCursor, selectedExternalKey, selectedRowKey, visibleItems]
   )
   const handleSearchEnter = createAutomationListEnterHandler({
     items: visibleItems,
@@ -245,12 +226,10 @@ export function AutomationsListPanel(props: AutomationsListPanelProps): React.JS
     onOpenDetail
   })
   React.useEffect(() => {
-    if (!pendingKeyboardScrollRef.current) {
-      return
+    if (searchCursor) {
+      listRef.current?.querySelector('[data-current="true"]')?.scrollIntoView({ block: 'nearest' })
     }
-    pendingKeyboardScrollRef.current = false
-    listRef.current?.querySelector('[data-current="true"]')?.scrollIntoView({ block: 'nearest' })
-  }, [selectedExternalKey, selectedRowKey])
+  }, [searchCursor])
   const listFilterActive = isAutomationListFilterActive(listFilter)
   // A leftover single-host query scope from before hosts moved into the Filters menu.
   const legacyScopeStableKey = automationHostFilterStableKey(hostCatalog.resolution.effective)
@@ -314,12 +293,18 @@ export function AutomationsListPanel(props: AutomationsListPanelProps): React.JS
           <AutomationListToolbar
             listSearchQuery={listSearchQuery}
             isListSearchQueryTooLarge={isListSearchQueryTooLarge}
-            onListSearchQueryChange={onListSearchQueryChange}
+            onListSearchQueryChange={(query) => {
+              setSearchCursor(null)
+              onListSearchQueryChange(query)
+            }}
             onSearchArrowNavigate={handleSearchArrowNavigate}
             onSearchEnter={handleSearchEnter}
+            onSearchBlur={() => setSearchCursor(null)}
             listFilter={listFilter}
             onListFilterChange={onListFilterChange}
             hostEntries={hostCatalog.entries}
+            listSort={listSort}
+            onListSortChange={onListSortChange}
           />
         }
       />
@@ -344,7 +329,7 @@ export function AutomationsListPanel(props: AutomationsListPanelProps): React.JS
           className="mb-2"
         />
         <AutomationHostLoadSummary {...hostCatalog.loadCounts} />
-        {uncheckedHostsLine(toolbarRef)}
+        {props.uncheckedHostsLine(toolbarRef)}
       </div>
       <RailPageBody>
         <RailPageScroll
@@ -357,7 +342,7 @@ export function AutomationsListPanel(props: AutomationsListPanelProps): React.JS
             <div className="min-w-full w-fit">
               <AutomationListTableHeader
                 sort={listSort}
-                onSort={onListSortChange}
+                onSort={(field) => onListSortChange(nextAutomationListSort(listSort, field))}
                 showHost={showHost}
                 scrolledUnder={scrolledUnder}
               />
