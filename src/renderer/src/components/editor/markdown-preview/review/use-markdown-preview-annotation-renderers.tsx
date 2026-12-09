@@ -264,8 +264,7 @@ export function useMarkdownPreviewAnnotationRenderers({
         <div
           className={cn(
             'markdown-annotation-block',
-            getMarkdownCommentsForRange(range).length > 0 && 'has-review-notes',
-            activeAnnotationBlockKey === blockKey && 'is-adding-note'
+            getMarkdownCommentsForRange(range).length > 0 && 'has-review-notes'
           )}
           data-source-line={range.startLine}
           data-source-end-line={range.endLine}
@@ -277,24 +276,17 @@ export function useMarkdownPreviewAnnotationRenderers({
         </div>
       )
     },
-    [
-      activeAnnotationBlockKey,
-      getMarkdownCommentsForRange,
-      handleAnnotatedMarkdownBlockClick,
-      renderAnnotationControls
-    ]
+    [getMarkdownCommentsForRange, handleAnnotatedMarkdownBlockClick, renderAnnotationControls]
   )
 
   return useMemo(
     () => ({
-      activeAnnotationBlockKey,
       renderAnnotationControls,
       wrapAnnotatedBlock,
       getMarkdownCommentsForRange,
       handleAnnotatedMarkdownBlockClick
     }),
     [
-      activeAnnotationBlockKey,
       getMarkdownCommentsForRange,
       handleAnnotatedMarkdownBlockClick,
       renderAnnotationControls,

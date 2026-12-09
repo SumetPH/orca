@@ -250,13 +250,10 @@
      editor scrollbar, because the button is placed from the shell's width and the card from the scroller's. */
   --rich-md-rail-reserve: max(clamp(252px, 28%, 308px), var(--rich-md-card-width) + 58px);
   --rich-md-pad-end: 32px;
-  /* Why: start padding always assumes the rail is reserved, so opening a draft or toggling notes never moves the column. */
+  /* Centre the text whenever the reading measure and any open review rail fit. */
   --rich-md-pad-start: max(
     32px,
-    min(
-      (100% - var(--rich-md-measure)) / 2,
-      100% - var(--rich-md-measure) - var(--rich-md-rail-reserve)
-    )
+    min((100% - var(--rich-md-measure)) / 2, 100% - var(--rich-md-measure) - var(--rich-md-pad-end))
   );
   --rich-md-inset-end: max(
     0px,

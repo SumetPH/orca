@@ -5,8 +5,6 @@
   line-height: 1.7;
   min-width: 0;
   flex: 1;
-  /* Why: the reading column and rail follow the document width, which excludes the TOC panel. */
-  container: markdown-doc / inline-size;
 }
 
 .markdown-preview-shell {
@@ -18,23 +16,10 @@
   container-type: inline-size;
 }
 
-/* Why: padding, not max-width, keeps the body full width so annotated blocks can hang their rail into it. */
 .markdown-preview > .markdown-body {
   font-family: var(--markdown-font-family, inherit);
   --md-measure: calc(var(--markdown-reading-measure-em) * 1em);
-  --md-rail-space: 0px;
-  /* Why: main's min(28cqw, 300px) of the shell, measured against the scroller's 64px-narrower content box. */
-  --md-rail-width: clamp(220px, calc(28cqw + 17.92px), 300px);
-  --md-pad-start: max(
-    0px,
-    min((100% - var(--md-measure)) / 2, 100% - var(--md-measure) - var(--md-rail-space))
-  );
-  padding-left: var(--md-pad-start);
-  padding-right: max(var(--md-rail-space), 100% - var(--md-measure) - var(--md-pad-start));
-}
-
-.markdown-preview.has-markdown-review-rail > .markdown-body {
-  --md-rail-space: calc(32px + var(--md-rail-width));
+  padding-inline: max(0px, calc((100% - var(--md-measure)) / 2));
 }
 
 .markdown-preview:focus-visible {
@@ -174,33 +159,7 @@
 .markdown-annotation-block,
 .markdown-annotation-list-block {
   position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) var(--md-rail-width);
-  /* Why: must equal the 32px in --md-rail-space so the rail fills the body's right padding exactly. */
-  column-gap: 32px;
-  align-items: start;
-  margin-right: calc(-1 * var(--md-rail-space));
-}
-
-/* Why: a nested block's rail stays inside its parent's text column, as before. */
-:is(.markdown-annotation-block, .markdown-annotation-list-block)
-  :is(.markdown-annotation-block, .markdown-annotation-list-block) {
-  margin-right: 0;
-}
-
-/* Why: an empty nested rail would squeeze quote text; the kept gap still holds the add button. */
-:is(.markdown-annotation-block, .markdown-annotation-list-block)
-  :is(.markdown-annotation-block, .markdown-annotation-list-block):not(
-    .has-review-notes,
-    .is-adding-note
-  ) {
-  grid-template-columns: minmax(0, 1fr) 0px;
-}
-
-.markdown-annotation-block > :not(.markdown-annotation-controls),
-.markdown-annotation-list-content {
-  grid-column: 1;
-  min-width: 0;
+  display: flow-root;
 }
 
 .markdown-annotation-block.has-review-notes > :not(.markdown-annotation-controls),
@@ -217,19 +176,10 @@
   opacity: 1;
 }
 
-.markdown-annotation-controls {
-  /* Keep note cards inside source blocks so they share document scrolling. */
-  position: relative;
-  grid-column: 2;
-  grid-row: 1;
-  min-width: 0;
-  margin-top: 0;
-}
-
 .markdown-annotation-add {
   position: absolute;
   top: 2px;
-  left: -26px;
+  right: -26px;
   display: inline-flex;
   width: 20px;
   height: 20px;
@@ -261,7 +211,6 @@
 .markdown-annotation-composer,
 .markdown-annotation-card {
   max-width: none;
-  margin-top: 0;
   scroll-margin: 12px;
 }
 
@@ -272,8 +221,9 @@
   gap: 8px;
 }
 
-.markdown-annotation-composer + .markdown-annotation-note-stack {
-  margin-top: 8px;
+.markdown-annotation-composer,
+.markdown-annotation-note-stack:not(:empty) {
+  margin-top: 6px;
 }
 
 .markdown-annotation-card.is-active > .orca-diff-comment-card {
@@ -312,34 +262,6 @@
   background: var(--editor-surface);
   padding: 8px;
   box-shadow: 0 1px 2px color-mix(in srgb, var(--foreground) 12%, transparent);
-}
-
-/* Why: 696px of document content is main's 760px shell minus the scroller's 64px side padding. */
-@container markdown-doc (max-width: 696px) {
-  .markdown-preview.has-markdown-review-rail > .markdown-body {
-    --md-rail-space: 0px;
-  }
-
-  .markdown-annotation-block,
-  .markdown-annotation-list-block {
-    display: flow-root;
-    margin-right: 0;
-  }
-
-  .markdown-annotation-controls {
-    position: static;
-  }
-
-  /* Keep the idle button in the gutter so it doesn't add a line to every block. */
-  .markdown-annotation-add {
-    right: -26px;
-    left: auto;
-  }
-
-  .markdown-annotation-composer,
-  .markdown-annotation-note-stack:not(:empty) {
-    margin-top: 6px;
-  }
 }
 
 .markdown-body h1,

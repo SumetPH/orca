@@ -132,7 +132,6 @@ const annotatedBlockComponents = {
   },
   li: function MarkdownPreviewListItem({ node, children, ...props }) {
     const {
-      activeAnnotationBlockKey,
       getMarkdownCommentsForRange,
       handleAnnotatedMarkdownBlockClick,
       renderAnnotationControls
@@ -151,7 +150,6 @@ const annotatedBlockComponents = {
       getMarkdownPreviewAnnotationQuote(children)
     )
     if (!controls) {
-      // Why: the list wrapper reserves the review-note grid column, so skip it like wrapAnnotatedBlock.
       return (
         <li {...props} data-source-line={range.startLine} data-source-end-line={range.endLine}>
           {children}
@@ -163,8 +161,7 @@ const annotatedBlockComponents = {
         <div
           className={cn(
             'markdown-annotation-list-block',
-            getMarkdownCommentsForRange(range).length > 0 && 'has-review-notes',
-            activeAnnotationBlockKey === blockKey && 'is-adding-note'
+            getMarkdownCommentsForRange(range).length > 0 && 'has-review-notes'
           )}
           data-source-line={range.startLine}
           data-source-end-line={range.endLine}
