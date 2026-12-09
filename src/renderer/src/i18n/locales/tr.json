@@ -31530,7 +31530,6 @@
     "workspaceClosed": "Bu dal artık başka bir çalışma alanında açık değil.",
     "workspaceCheckFailed": "Bu çalışma alanı kontrol edilemedi. Bağlandıktan sonra tekrar deneyin.",
     "refresh": "Commitleri yenile",
-    "branchTag": "Dal / Etiket",
     "graph": "Grafik",
     "resizeColumn": "Grafik sütununu yeniden boyutlandır",
     "message": "Mesaj",

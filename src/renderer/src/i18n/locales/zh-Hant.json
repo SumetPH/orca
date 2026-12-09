@@ -30708,7 +30708,6 @@
     "workspaceClosed": "此分支已不再於其他工作區中開啟。",
     "workspaceCheckFailed": "無法檢查此工作區。請在連線後重試。",
     "refresh": "重新整理提交",
-    "branchTag": "分支 / 標籤",
     "graph": "圖",
     "resizeColumn": "調整圖形欄寬",
     "message": "訊息",

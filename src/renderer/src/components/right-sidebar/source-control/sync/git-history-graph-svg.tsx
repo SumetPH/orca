@@ -39,10 +39,12 @@ function GraphPath({
 
 export function GitHistoryGraphSvg({
   viewModel,
-  visibleWidth
+  visibleWidth,
+  extendToRowBottom = false
 }: {
   viewModel: GitHistoryItemViewModel
   visibleWidth?: number
+  extendToRowBottom?: boolean
 }): React.JSX.Element {
   const historyItem = viewModel.historyItem
   const inputSwimlanes = viewModel.inputSwimlanes
@@ -182,14 +184,21 @@ export function GitHistoryGraphSvg({
   return (
     <svg
       aria-hidden="true"
-      className="shrink-0 overflow-visible"
+      className={extendToRowBottom ? 'absolute top-0 left-0' : 'shrink-0 overflow-visible'}
       width={width}
-      height={SWIMLANE_HEIGHT}
-      viewBox={`0 0 ${width} ${SWIMLANE_HEIGHT}`}
+      height={extendToRowBottom ? '100%' : SWIMLANE_HEIGHT}
+      viewBox={extendToRowBottom ? undefined : `0 0 ${width} ${SWIMLANE_HEIGHT}`}
     >
       {paths.map((path) => (
         <GraphPath key={path.d} d={path.d} color={path.color} />
       ))}
+      {extendToRowBottom &&
+        outputSwimlanes.map(({ color }, index) => {
+          const x = SWIMLANE_WIDTH * (index + 1)
+          return intersects(x, x) ? (
+            <line key={x} x1={x} x2={x} y1={SWIMLANE_HEIGHT} y2="100%" stroke={graphColor(color)} />
+          ) : null
+        })}
       {showCircle && viewModel.kind === 'HEAD' && (
         <>
           <circle

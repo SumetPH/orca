@@ -7,7 +7,7 @@ import {
   GitHistoryCommitFiles,
   type GitHistoryCommitFilesState
 } from '@/components/right-sidebar/source-control/sync/git-history-commit-files'
-import { formatGitHistoryTimestamp } from '@/components/right-sidebar/source-control/sync/git-history-format'
+import { formatGitGraphTimestamp } from '@/components/right-sidebar/source-control/sync/git-history-format'
 import type { useGitHistoryCommitActions } from '@/components/right-sidebar/source-control/sync/use-git-history-commit-actions'
 import type { GitHistoryItem } from '../../../../../shared/git/history/git-history-types'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
@@ -59,7 +59,7 @@ export function GitGraphDetails({
             {item.author}
             {item.authorEmail ? ` <${item.authorEmail}>` : ''}
           </div>
-          <div>{formatGitHistoryTimestamp(item.timestamp, intlLocale)}</div>
+          <div>{formatGitGraphTimestamp(item.timestamp, intlLocale)}</div>
         </div>
         <div className="flex min-w-0 items-center gap-2">
           <span className="break-all font-mono text-2xs">{item.id}</span>

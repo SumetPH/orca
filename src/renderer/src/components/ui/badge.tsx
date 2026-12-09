@@ -23,6 +23,9 @@ const badgeVariants = cva(
         compactMuted: 'border-border text-2xs text-muted-foreground',
         /** Compact subtle-bordered muted tag (11px), e.g. terminal routing hints in shortcut rows. */
         compactSubtle: 'border-border/70 text-2xs text-muted-foreground',
+        gitRef: 'rounded-md border-border px-1.5 py-0 text-2xs font-normal text-muted-foreground',
+        gitRefCurrent:
+          'rounded-md border-border bg-secondary px-1.5 py-0 text-2xs text-secondary-foreground',
         ghost: '[a&]:hover:bg-accent [a&]:hover:text-accent-foreground',
         link: 'text-primary underline-offset-4 [a&]:hover:underline',
         /** Workspace execution-host context, quieter and squarer than status chips. */

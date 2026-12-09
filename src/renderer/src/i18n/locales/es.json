@@ -28710,7 +28710,6 @@
     "workspaceClosed": "Esta rama ya no está abierta en otro espacio de trabajo.",
     "workspaceCheckFailed": "No se pudo comprobar este espacio de trabajo. Inténtalo de nuevo cuando haya conexión.",
     "refresh": "Actualizar commits",
-    "branchTag": "Rama / Etiqueta",
     "graph": "Grafo",
     "resizeColumn": "Cambiar el tamaño de la columna del gráfico",
     "message": "Mensaje",

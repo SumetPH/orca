@@ -4,7 +4,7 @@ import {
   GitGraphCommitActionControls,
   GitGraphCommitConfirmStrip
 } from './git-graph-commit-action-controls'
-import { useCallback, useEffect, useLayoutEffect, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import { useSidebarResize } from '@/hooks/useSidebarResize'
 import { FileDiff, RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -13,7 +13,7 @@ import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { GitHistoryCommitContextMenu } from '@/components/right-sidebar/source-control/sync/git-history-commit-context-menu'
 import { GitHistoryGraphSvg } from '@/components/right-sidebar/source-control/sync/git-history-graph-svg'
 import { useGitHistoryCommitActions } from '@/components/right-sidebar/source-control/sync/use-git-history-commit-actions'
-import { formatGitHistoryTimestamp } from '@/components/right-sidebar/source-control/sync/git-history-format'
+import { formatGitGraphTimestamp } from '@/components/right-sidebar/source-control/sync/git-history-format'
 import { GitGraphModel } from './git-graph-model'
 import { GIT_GRAPH_HEADER_HEIGHT, useGitGraphViewport } from './use-git-graph-viewport'
 import { useGitGraphHistory, gitGraphFilterSupported } from './use-git-graph-history'
@@ -29,6 +29,7 @@ import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 const sameGroup = () => undefined
 // About 200px of rows, so scrolling fetches before the end shows.
 const PAGE_AHEAD_ROWS = 8
+const MAX_GRAPH_WIDTH_RATIO = 0.2
 
 export function GitGraphTab({ worktreeId, tabId }: { worktreeId: string; tabId: string }) {
   const t = useTranslate()
@@ -69,7 +70,7 @@ export function GitGraphTab({ worktreeId, tabId }: { worktreeId: string; tabId: 
     setWidth: commitGraphWidth,
     onDraftWidthChange: setDraftGraphWidth
   })
-  const columns = `160px ${draftGraphWidth}px minmax(200px,1fr) 120px 100px`
+  const rowIds = useMemo(() => rows.map((row) => row.historyItem.id), [rows])
   const getScrollOffset = useCallback(
     () => getGitGraphViewport(controller, 'scrollOffset'),
     [controller]
@@ -80,12 +81,16 @@ export function GitGraphTab({ worktreeId, tabId }: { worktreeId: string; tabId: 
   )
   const {
     scroll: scrollRef,
+    width: viewportWidth,
     items: virtualRows,
     lastVisible: lastVisibleIndex,
-    height: virtualHeight,
+    paddingTop,
+    paddingBottom,
+    measureRow,
     onScroll,
     reveal: revealRow
-  } = useGitGraphViewport(rows.length, getScrollOffset, saveScrollOffset)
+  } = useGitGraphViewport(rowIds, getScrollOffset, saveScrollOffset)
+  const columns = `min(${draftGraphWidth}px, ${MAX_GRAPH_WIDTH_RATIO * 100}%) minmax(0, 1fr) min(15%, 120px) min(35%, 192px)`
   const endInView = lastVisibleIndex >= 0 && lastVisibleIndex >= rows.length - 1 - PAGE_AHEAD_ROWS
   useEffect(() => {
     // Viewport demand, not scroll events: page whenever the end of loaded rows is in view.
@@ -117,7 +122,7 @@ export function GitGraphTab({ worktreeId, tabId }: { worktreeId: string; tabId: 
     placementWorkspaceId
   })
   return (
-    <div className="flex h-full min-h-0 flex-col bg-background text-foreground">
+    <div className="@container flex h-full min-h-0 w-full min-w-0 flex-col bg-background text-foreground">
       <div className="flex h-11 shrink-0 items-center justify-between gap-3 border-b border-border px-3">
         <GitGraphFilter
           worktreeId={worktreeId}
@@ -143,105 +148,110 @@ export function GitGraphTab({ worktreeId, tabId }: { worktreeId: string; tabId: 
       {history.error && (
         <div className="shrink-0 px-3 py-2 text-xs text-destructive">{history.error}</div>
       )}
-      <div className="flex min-h-0 flex-1">
+      <div className="grid min-h-0 min-w-0 flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)_fit-content(40%)] @2xl:grid-cols-[minmax(0,1fr)_min(33.333%,20rem)] @2xl:grid-rows-[minmax(0,1fr)]">
         <div
           ref={scrollRef}
-          className="min-w-0 flex-1 overflow-auto scrollbar-sleek"
+          className="col-start-1 row-start-1 min-h-0 min-w-0 overflow-x-hidden overflow-y-auto [overflow-anchor:none] scrollbar-sleek"
           style={{ scrollPaddingTop: GIT_GRAPH_HEADER_HEIGHT }}
           onScroll={onScroll}
         >
-          <div
-            className="sticky top-0 z-10 grid items-center border-b border-border bg-background px-3 text-2xs text-muted-foreground"
-            style={{
-              height: GIT_GRAPH_HEADER_HEIGHT,
-              gridTemplateColumns: columns,
-              minWidth: draftGraphWidth + 604
-            }}
-          >
-            <span>{t('gitGraph.branchTag', 'Branch / Tag')}</span>
-            <div ref={graphHeader} className="relative flex h-full items-center">
-              <span>{t('gitGraph.graph', 'Graph')}</span>
-              <div
-                role="separator"
-                tabIndex={0}
-                aria-orientation="vertical"
-                aria-label={t('gitGraph.resizeColumn', 'Resize graph column')}
-                aria-valuemin={44}
-                aria-valuemax={maxGraphWidth}
-                aria-valuenow={draftGraphWidth}
-                className="absolute inset-y-0 right-0 w-2 cursor-col-resize hover:bg-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                onMouseDown={onResizeStart}
-                onDoubleClick={() => commitGraphWidth(132)}
-                onKeyDown={(event) => {
-                  if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
-                    event.preventDefault()
-                    commitGraphWidth(
-                      Math.max(
-                        44,
-                        Math.min(maxGraphWidth, graphWidth + (event.key === 'ArrowLeft' ? -11 : 11))
+          <div className="grid w-full" style={{ gridTemplateColumns: columns }}>
+            <div
+              className="sticky top-0 z-10 col-span-full grid grid-cols-subgrid items-center border-b border-border bg-background px-3 text-2xs text-muted-foreground"
+              style={{ height: GIT_GRAPH_HEADER_HEIGHT }}
+            >
+              <div ref={graphHeader} className="relative flex h-full items-center">
+                <span>{t('gitGraph.graph', 'Graph')}</span>
+                <div
+                  role="separator"
+                  tabIndex={0}
+                  aria-orientation="vertical"
+                  aria-label={t('gitGraph.resizeColumn', 'Resize graph column')}
+                  aria-valuemin={44}
+                  aria-valuemax={maxGraphWidth}
+                  aria-valuenow={draftGraphWidth}
+                  className="absolute inset-y-0 right-0 w-2 cursor-col-resize hover:bg-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                  onMouseDown={onResizeStart}
+                  onDoubleClick={() => commitGraphWidth(132)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+                      event.preventDefault()
+                      commitGraphWidth(
+                        Math.max(
+                          44,
+                          Math.min(
+                            maxGraphWidth,
+                            graphWidth + (event.key === 'ArrowLeft' ? -11 : 11)
+                          )
+                        )
                       )
-                    )
-                  } else if (event.key === 'Home') {
-                    event.preventDefault()
-                    commitGraphWidth(132)
-                  } else if (event.key === 'End') {
-                    event.preventDefault()
-                    commitGraphWidth(maxGraphWidth)
-                  }
-                }}
-              />
+                    } else if (event.key === 'Home') {
+                      event.preventDefault()
+                      commitGraphWidth(132)
+                    } else if (event.key === 'End') {
+                      event.preventDefault()
+                      commitGraphWidth(maxGraphWidth)
+                    }
+                  }}
+                />
+              </div>
+              <span className="truncate">{t('gitGraph.message', 'Message')}</span>
+              <span className="truncate">{t('gitGraph.author', 'Author')}</span>
+              <span className="truncate">{t('gitGraph.date', 'Date')}</span>
             </div>
-            <span>{t('gitGraph.message', 'Message')}</span>
-            <span>{t('gitGraph.author', 'Author')}</span>
-            <span>{t('gitGraph.date', 'Date')}</span>
-          </div>
-          <div
-            className="relative min-w-max"
-            style={{ height: virtualHeight, minWidth: draftGraphWidth + 604 }}
-          >
-            {virtualRows.map((virtualRow) => {
-              const viewModel = rows[virtualRow.index]!
+            <div aria-hidden="true" className="col-span-full" style={{ height: paddingTop }} />
+            {virtualRows.map(({ index }) => {
+              const viewModel = rows[index]!
               const item = viewModel.historyItem
               return (
                 <ContextMenu key={item.id}>
                   <ContextMenuTrigger asChild>
                     <div
                       className={cn(
-                        'absolute left-0 top-0 grid h-6 w-full items-center px-3 text-xs hover:bg-accent',
+                        'col-span-full grid min-h-6 grid-cols-subgrid items-start px-3 text-xs leading-4 hover:bg-accent',
                         selected?.id === item.id && 'bg-accent'
                       )}
-                      style={{
-                        transform: `translateY(${virtualRow.start}px)`,
-                        gridTemplateColumns: columns
-                      }}
+                      ref={measureRow}
+                      data-index={index}
                       data-current={selected?.id === item.id}
                       onClick={() => controller.select(item.id)}
                     >
-                      <div className="flex min-w-0 gap-1 overflow-hidden pr-2">
-                        <GitGraphRefs
-                          controller={controller.actions}
-                          support={commitActionSupport}
-                          onCheckout={(ref) => controller.actions.requestBranch(item, ref)}
-                          workspaces={workspaces}
-                          references={item.references ?? []}
-                          onSwitch={controller.switchToWorkspace}
-                          currentRefId={result?.currentRef?.id}
+                      <div className="relative min-w-0 self-stretch overflow-hidden">
+                        <GitHistoryGraphSvg
+                          viewModel={viewModel}
+                          visibleWidth={Math.min(
+                            draftGraphWidth,
+                            viewportWidth * MAX_GRAPH_WIDTH_RATIO
+                          )}
+                          extendToRowBottom
                         />
                       </div>
-                      <div className="min-w-0 overflow-hidden">
-                        <GitHistoryGraphSvg viewModel={viewModel} visibleWidth={draftGraphWidth} />
+                      <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 py-1 pr-2">
+                        {!!item.references?.length && (
+                          <GitGraphRefs
+                            controller={controller.actions}
+                            support={commitActionSupport}
+                            onCheckout={(ref) => controller.actions.requestBranch(item, ref)}
+                            workspaces={workspaces}
+                            references={item.references}
+                            onSwitch={controller.switchToWorkspace}
+                            currentRefId={result?.currentRef?.id}
+                          />
+                        )}
+                        <button
+                          className="min-w-0 flex-[1_1_6rem] truncate text-left"
+                          title={item.message}
+                          onClick={() => controller.select(item.id)}
+                          onDoubleClick={() => void actions.openHistoryCommitDiff(item)}
+                        >
+                          {item.subject}
+                        </button>
                       </div>
-                      <button
-                        className="min-w-0 truncate pr-3 text-left"
-                        title={item.message}
-                        onClick={() => controller.select(item.id)}
-                        onDoubleClick={() => void actions.openHistoryCommitDiff(item)}
-                      >
-                        {item.subject}
-                      </button>
-                      <span className="truncate pr-2 text-muted-foreground">{item.author}</span>
-                      <span className="truncate text-2xs text-muted-foreground">
-                        {formatGitHistoryTimestamp(item.timestamp, intlLocale)}
+                      <span className="truncate py-1 pr-2 text-muted-foreground">
+                        {item.author}
+                      </span>
+                      <span className="min-w-0 py-1 text-2xs leading-4 wrap-anywhere text-muted-foreground">
+                        {formatGitGraphTimestamp(item.timestamp, intlLocale)}
                       </span>
                     </div>
                   </ContextMenuTrigger>
@@ -256,6 +266,7 @@ export function GitGraphTab({ worktreeId, tabId }: { worktreeId: string; tabId: 
                 </ContextMenu>
               )
             })}
+            <div aria-hidden="true" className="col-span-full" style={{ height: paddingBottom }} />
           </div>
           {result?.hasMore && (
             <Button
@@ -274,7 +285,7 @@ export function GitGraphTab({ worktreeId, tabId }: { worktreeId: string; tabId: 
             </div>
           )}
         </div>
-        <aside className="w-80 min-w-64 shrink-0 overflow-y-auto border-l border-border scrollbar-sleek">
+        <aside className="col-start-1 row-start-2 min-h-0 min-w-0 overflow-x-hidden overflow-y-auto border-t border-border scrollbar-sleek @2xl:col-start-2 @2xl:row-start-1 @2xl:border-t-0 @2xl:border-l">
           <GitGraphCommitConfirmStrip controller={controller.actions} />
           {selected && (
             <GitGraphDetails

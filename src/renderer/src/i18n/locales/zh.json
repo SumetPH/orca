@@ -27818,7 +27818,6 @@
     "workspaceClosed": "此分支已不再在其他工作区中打开",
     "workspaceCheckFailed": "无法检查此工作区。请在连接后重试",
     "refresh": "刷新提交",
-    "branchTag": "分支 / 标签",
     "graph": "图",
     "resizeColumn": "调整图形列宽",
     "message": "消息",

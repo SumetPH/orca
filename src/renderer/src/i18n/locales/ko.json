@@ -28187,7 +28187,6 @@
     "workspaceClosed": "이 브랜치는 더 이상 다른 워크스페이스에 열려 있지 않습니다.",
     "workspaceCheckFailed": "이 워크스페이스를 확인할 수 없습니다. 연결된 후 다시 시도하세요.",
     "refresh": "커밋 새로고침",
-    "branchTag": "브랜치 / 태그",
     "graph": "그래프",
     "resizeColumn": "그래프 열 너비 조절",
     "message": "메시지",

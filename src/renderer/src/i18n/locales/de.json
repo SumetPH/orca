@@ -31147,7 +31147,6 @@
     "workspaceClosed": "Dieser Branch ist nicht mehr in einem anderen Arbeitsbereich geöffnet.",
     "workspaceCheckFailed": "Dieser Arbeitsbereich konnte nicht überprüft werden. Versuche es erneut, wenn die Verbindung wiederhergestellt ist.",
     "refresh": "Commits aktualisieren",
-    "branchTag": "Branch / Tag",
     "graph": "Graph",
     "resizeColumn": "Breite der Graphspalte ändern",
     "message": "Nachricht",

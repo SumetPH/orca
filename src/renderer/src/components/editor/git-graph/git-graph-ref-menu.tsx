@@ -2,7 +2,8 @@ import { useStore } from 'zustand'
 import type { GitGraphCommitActionsController } from './git-graph-commit-actions-controller'
 import type { useGitCommitActionsSupport } from '@/runtime/source-control/git/git-commit-actions-capability'
 import { useMemo, useState } from 'react'
-import { ArrowUpRight } from 'lucide-react'
+import { ArrowUpRight, GitBranch, Tag } from 'lucide-react'
+import { Badge } from '@/components/ui/badge'
 import {
   ContextMenu,
   ContextMenuContent,
@@ -18,7 +19,8 @@ import { gitGraphWorkspaceCatalog } from './git-graph-workspace-navigation'
 import { useTranslate } from '@/i18n/use-translate'
 import type { GitHistoryItemRef } from '../../../../../shared/git/history/git-history-types'
 import type { Worktree } from '../../../../../shared/worktree/types'
-import { cn } from '@/lib/class-names'
+
+const INLINE_REF_LIMIT = 2
 
 export function useGitGraphWorkspaces(scope: ReturnType<typeof gitGraphScope>) {
   const worktrees = useAppStore(selectWorktreesByRepo)
@@ -59,7 +61,7 @@ export function GitGraphRefs({
   const current = references.find((ref) => ref.id === currentRefId)
   const inline = current ? [current] : []
   for (const ref of references) {
-    if (inline.length === 2) {
+    if (inline.length === INLINE_REF_LIMIT) {
       break
     }
     if (workspaces.has(ref.id) && ref !== current) {
@@ -67,7 +69,7 @@ export function GitGraphRefs({
     }
   }
   for (const ref of references) {
-    if (inline.length === 2) {
+    if (inline.length === INLINE_REF_LIMIT) {
       break
     }
     if (!inline.includes(ref)) {
@@ -76,19 +78,21 @@ export function GitGraphRefs({
   }
   const badge = (ref: GitHistoryItemRef) => (
     <ContextMenuTrigger asChild key={ref.id}>
-      <span
+      <Badge
+        variant={ref.id === currentRefId ? 'gitRefCurrent' : 'gitRef'}
+        title={ref.name}
         onContextMenu={(event) => {
           event.stopPropagation()
           setMenuRef(ref)
         }}
-        className={cn(
-          'inline-flex min-w-0 max-w-full shrink items-center gap-1 rounded-full border px-1.5 text-2xs text-muted-foreground',
-          ref.id === currentRefId && 'bg-accent font-medium text-foreground'
-        )}
+        className="max-w-full justify-start"
       >
-        <span className="min-w-0 truncate" title={ref.name}>
-          {ref.name}
-        </span>
+        {ref.category === 'tags' ? (
+          <Tag aria-hidden="true" className="shrink-0" />
+        ) : (
+          <GitBranch aria-hidden="true" className="shrink-0" />
+        )}
+        <span className="min-w-0 whitespace-normal wrap-anywhere">{ref.name}</span>
         {workspaces.has(ref.id) && (
           <Tooltip>
             <TooltipTrigger asChild>
@@ -106,7 +110,7 @@ export function GitGraphRefs({
             <TooltipContent>{t('gitGraph.switchWorkspace', 'Switch to workspace')}</TooltipContent>
           </Tooltip>
         )}
-      </span>
+      </Badge>
     </ContextMenuTrigger>
   )
   return (
@@ -117,21 +121,22 @@ export function GitGraphRefs({
         }
       }}
     >
-      <div className="flex w-full min-w-0 gap-1">
+      <div className="flex min-w-0 max-w-full flex-wrap items-center gap-x-1 gap-y-0.5">
         {inline.map(badge)}
         {references.length > inline.length && (
           <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger asChild>
               <button
-                className="shrink-0 text-2xs text-muted-foreground"
+                className="shrink-0 rounded-sm px-0.5 text-2xs text-muted-foreground hover:bg-accent hover:text-accent-foreground focus-visible:outline-1 focus-visible:outline-ring"
                 onClick={(event) => event.stopPropagation()}
+                aria-label={t('gitGraph.showMoreRefs', 'Show more branches and tags')}
               >
                 +{references.length - inline.length}
               </button>
             </PopoverTrigger>
             {open && (
               <PopoverContent onClick={(event) => event.stopPropagation()}>
-                <div className="max-h-72 space-y-1 overflow-auto scrollbar-sleek">
+                <div className="flex max-h-72 flex-col items-start gap-1 overflow-auto scrollbar-sleek">
                   {references.filter((ref) => !inline.includes(ref)).map(badge)}
                 </div>
               </PopoverContent>
@@ -142,7 +147,9 @@ export function GitGraphRefs({
       {menuRef && (
         <ContextMenuContent onClick={(event) => event.stopPropagation()}>
           <ContextMenuItem onSelect={() => void window.api.ui.writeClipboardText(menuRef.name)}>
-            {t('gitGraph.copyBranch', 'Copy branch name')}
+            {menuRef.category === 'tags'
+              ? t('gitGraph.copyTag', 'Copy tag name')
+              : t('gitGraph.copyBranch', 'Copy branch name')}
           </ContextMenuItem>
           {menuRef.id !== currentRefId &&
             !workspaces.has(menuRef.id) &&
