@@ -13,6 +13,9 @@ import {
   type ChosenNotificationSound,
   resolveChosenNotificationSound
 } from './electron-notification-chosen-sound'
+import { getTrustedUIRendererWindow } from '../ipc/ui'
+import { dispatchMainDesktopNotification } from '../ipc/notifications/notifications'
+import { syncUnreadIndicatorsFromStore } from '../dock/unread-badge'
 
 export const electronRuntimeDesktopSurface: RuntimeDesktopSurface = {
   translateNotification: translateMain,
@@ -33,6 +36,14 @@ export const electronRuntimeDesktopSurface: RuntimeDesktopSurface = {
     }
     return true
   },
+  hasReadyDesktopRenderer: () => {
+    const win = getTrustedUIRendererWindow()
+    return Boolean(
+      win && !win.isDestroyed() && !win.webContents.isLoading() && !win.webContents.isCrashed()
+    )
+  },
+  dispatchDesktopNotification: (request) => dispatchMainDesktopNotification(request),
+  syncUnreadIndicators: (store) => syncUnreadIndicatorsFromStore(store),
   sendToRenderers: (channel, payload) => {
     for (const window of BrowserWindow.getAllWindows()) {
       if (window.isDestroyed()) {

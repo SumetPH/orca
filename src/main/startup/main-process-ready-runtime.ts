@@ -33,6 +33,8 @@ import { createElectronRuntimeDesktopHostPorts } from '../host/electron-runtime-
 import type { Store } from '../persistence/loading-store/store'
 import type { RuntimeDesktopWindowStatus } from '../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import { windowHearsPty } from '../runtime/client/events/window-relay-guard'
+import { countUnreadWorkspaces } from '../runtime/workspaces/metadata/unread-workspace-count'
+import { setTrayUnreadCount } from '../tray/system-tray'
 
 function liveBrowserGuest(browserPageId: string): Electron.WebContents | null {
   const id = browserManager.getGuestWebContentsId(browserPageId)
@@ -229,4 +231,10 @@ export async function initializeReadyRuntimeServices(): Promise<void> {
     native: desktopCoreNative(store),
     registerCleanup: (cleanup) => app.once('will-quit', cleanup)
   })
+  const syncTrayUnread = (): void => setTrayUnreadCount(countUnreadWorkspaces(store))
+  syncTrayUnread()
+  const stopUnreadSync = state.core.runtime?.onUnreadStateWritten(syncTrayUnread)
+  if (stopUnreadSync) {
+    app.once('will-quit', stopUnreadSync)
+  }
 }

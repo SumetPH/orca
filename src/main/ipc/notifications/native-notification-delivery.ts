@@ -1,4 +1,4 @@
-import { app, Notification } from 'electron'
+import { app, Notification, type BrowserWindow } from 'electron'
 import {
   getEffectiveNotificationSoundId,
   type NotificationDispatchRequest,
@@ -29,12 +29,29 @@ import {
   showDesktopNotification
 } from '../../notifications/desktop-notification'
 
+let notificationWindowOpener: (() => Promise<BrowserWindow | null>) | null = null
+
+export function registerNotificationWindowOpener(
+  opener: (() => Promise<BrowserWindow | null>) | null
+): void {
+  notificationWindowOpener = opener
+}
+
+function hasReadyRendererWindow(): boolean {
+  const win = getTrustedUIRendererWindow()
+  return Boolean(
+    win && !win.isDestroyed() && !win.webContents.isLoading() && !win.webContents.isCrashed()
+  )
+}
+
 export function deliverNativeNotification(
   args: NotificationDispatchRequest,
   notificationOptions: ReturnType<typeof buildNotificationOptions>,
   settings: NotificationSettings
 ): NotificationDispatchResult | Promise<NotificationDispatchResult> {
-  if (getEffectiveNotificationSoundId(settings) !== 'system') {
+  const soundId = getEffectiveNotificationSoundId(settings)
+  // Without a ready renderer to play custom audio, keep the OS tone unless sound is explicitly off.
+  if (soundId === 'none' || (soundId !== 'system' && hasReadyRendererWindow())) {
     notificationOptions.silent = true
   }
   const notification = new Notification({
@@ -101,40 +118,68 @@ export function deliverNativeNotification(
   // Repo-less folder/floating workspaces still bind clicks through their pane target.
   const repoId = worktreeId?.includes('::') ? getRepoIdFromWorktreeId(worktreeId) : null
   if (worktreeId && (repoId !== null || paneTarget)) {
-    clickHandler = () => {
-      release()
-      const win = getTrustedUIRendererWindow()
-      if (!win || win.isDestroyed()) {
+    const navigateWindow = (win: BrowserWindow): void => {
+      if (win.isDestroyed()) {
         return
       }
       if (process.platform === 'darwin' && !isBackgroundLaunch()) {
         app.focus({ steal: true })
       }
       safelyRevealWindow(win)
-      if (repoId !== null) {
-        win.webContents.send('ui:activateWorktree', { repoId, worktreeId })
-      }
-      if (chatTarget) {
-        win.webContents.send('ui:focusEditorTab', {
-          tabId: chatTarget.tabId,
+      const dispatchNavigation = (): void => {
+        if (win.isDestroyed()) {
+          return
+        }
+        if (repoId !== null) {
+          win.webContents.send('ui:activateWorktree', { repoId, worktreeId })
+        }
+        if (chatTarget) {
+          win.webContents.send('ui:focusEditorTab', {
+            tabId: chatTarget.tabId,
+            worktreeId,
+            paneKey: args.paneKey,
+            userInitiated: true
+          })
+          return
+        }
+        if (!paneTarget) {
+          return
+        }
+        // Stable leaf IDs select the exact split pane.
+        win.webContents.send('ui:focusTerminal', {
+          tabId: paneTarget.tabId,
           worktreeId,
-          paneKey: args.paneKey,
-          userInitiated: true
+          leafId: paneTarget.leafId,
+          ackPaneKeyOnSuccess: args.paneKey,
+          flashFocusedPane: true,
+          scrollToBottomIfOutputSinceLastView: true
         })
+      }
+      if (win.webContents.isLoading()) {
+        win.webContents.once('did-finish-load', dispatchNavigation)
         return
       }
-      if (!paneTarget) {
+      dispatchNavigation()
+    }
+    clickHandler = () => {
+      release()
+      const win = getTrustedUIRendererWindow()
+      if (win && !win.isDestroyed()) {
+        navigateWindow(win)
         return
       }
-      // Stable leaf IDs select the exact split pane.
-      win.webContents.send('ui:focusTerminal', {
-        tabId: paneTarget.tabId,
-        worktreeId,
-        leafId: paneTarget.leafId,
-        ackPaneKeyOnSuccess: args.paneKey,
-        flashFocusedPane: true,
-        scrollToBottomIfOutputSinceLastView: true
-      })
+      if (!notificationWindowOpener) {
+        return
+      }
+      void notificationWindowOpener()
+        .then((opened) => {
+          if (opened && !opened.isDestroyed()) {
+            navigateWindow(opened)
+          }
+        })
+        .catch((error) => {
+          console.warn('[notifications] failed to reopen window on notification click:', error)
+        })
     }
     notification.on('click', clickHandler)
   }

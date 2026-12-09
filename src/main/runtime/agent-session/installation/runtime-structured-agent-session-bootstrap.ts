@@ -8,6 +8,8 @@ import {
   createStructuredAttentionMobileDelivery,
   readStructuredAttentionWorkspaceLabels
 } from '../lifecycle/structured-agent-session-mobile-attention'
+import { createWindowlessDesktopAttentionHandler } from '../lifecycle/structured-agent-session-windowless-desktop-attention'
+import { getRuntimeDesktopSurface } from '../../construction/runtime-desktop-surface'
 import {
   createStructuredAgentSessionLogger,
   neverThrowingStructuredAgentSessionLogger
@@ -224,16 +226,32 @@ export async function ensureRuntimeStructuredAgentSessionHost(
       onSessionTabHidden: (sessionId) => context.onStructuredSessionTabHidden(sessionId),
       queuedAgentMessageOwed: (sessionId, from) => context.structuredChatMailOwed(sessionId, from),
       assertNoTerminalWriter: (record) => context.assertStructuredChatAcquireAdmissible(record),
-      attentionDelivery: createStructuredAttentionMobileDelivery({
-        readNotificationSettings: () => context.requireStore().getSettings().notifications,
-        readWorkspaceLabels: (scope) =>
-          readStructuredAttentionWorkspaceLabels(context.requireStore(), scope),
-        ...context.botAttentionDeliveryDeps(),
-        // The same contexts the session's chat row carries.
-        readOrchestration: (paneKey) => context.readOrchestrationForPaneKey(paneKey),
-        dispatch: (event) => context.dispatchMobileNotification(event),
-        reconcile: (state) => context.reconcileStructuredPromptAttention(state)
-      }),
+      attentionDelivery: (() => {
+        const botAttentionDeps = context.botAttentionDeliveryDeps()
+        const surface = getRuntimeDesktopSurface()
+        return createStructuredAttentionMobileDelivery({
+          readNotificationSettings: () => context.requireStore().getSettings().notifications,
+          readWorkspaceLabels: (scope) =>
+            readStructuredAttentionWorkspaceLabels(context.requireStore(), scope),
+          ...botAttentionDeps,
+          // The same contexts the session's chat row carries.
+          readOrchestration: (paneKey) => context.readOrchestrationForPaneKey(paneKey),
+          dispatch: (event) => context.dispatchMobileNotification(event),
+          ...(surface.dispatchDesktopNotification && surface.hasReadyDesktopRenderer
+            ? {
+                deliverWindowlessDesktop: createWindowlessDesktopAttentionHandler({
+                  hasReadyRenderer: () => surface.hasReadyDesktopRenderer?.() ?? false,
+                  readStore: () => context.requireStore(),
+                  readBotForWorkspace: (workspaceId) =>
+                    botAttentionDeps.readBotForWorkspace(workspaceId),
+                  dispatchDesktopNotification: (req) => surface.dispatchDesktopNotification?.(req),
+                  syncUnreadIndicators: () => surface.syncUnreadIndicators?.(context.requireStore())
+                })
+              }
+            : {}),
+          reconcile: (state) => context.reconcileStructuredPromptAttention(state)
+        })
+      })(),
       createTurnAttention: () =>
         chatWorkerTurnStopReporter({
           ...context.workerTurnStopReportDeps,

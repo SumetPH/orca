@@ -1,4 +1,9 @@
-import type { NotificationSettings } from '../../../shared/notifications/notification-settings-types'
+import type {
+  NotificationDispatchRequest,
+  NotificationDispatchResult,
+  NotificationSettings
+} from '../../../shared/notifications/notification-settings-types'
+import type { RuntimeStore } from './runtime-store-contract'
 
 /** Optional desktop facilities for runtime hosts, addressed by window id with plain data so a host outside Electron main can supply them.
  * Node hosts legitimately lack these; terminal creation uses background spawn without a window (#10333), and notifications route to paired clients. */
@@ -33,6 +38,14 @@ export type RuntimeDesktopSurface = {
     body: string
     sound?: DesktopNotificationSound
   }): boolean
+  /** Whether a desktop UI renderer is alive and loaded to own desktop attention delivery. */
+  hasReadyDesktopRenderer?(): boolean
+  /** Dispatches a desktop OS notification through Electron's notification delivery service. */
+  dispatchDesktopNotification?(
+    request: NotificationDispatchRequest
+  ): Promise<NotificationDispatchResult>
+  /** Syncs desktop unread indicators (macOS Dock badge and menu bar badge) from store state. */
+  syncUnreadIndicators?(store: RuntimeStore | null): void
   /** Sends to every open renderer window. Absent where there is no desktop. */
   sendToRenderers?(channel: string, payload: unknown): void
   /** Whether this window is open; its renderer may already be gone during teardown. */

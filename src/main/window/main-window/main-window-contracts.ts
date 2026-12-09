@@ -23,6 +23,8 @@ export type CreateMainWindowOptions = {
   getIsQuitting?: () => boolean
   /** Clear the quit latch if renderer beforeunload vetoes app.quit. */
   onQuitAborted?: () => void
+  /** Re-sync unread Dock/menu-bar indicators from persisted store when the window closes on macOS. */
+  onWindowClosedSyncUnread?: () => void
   onRendererProcessGone?: (
     details: Electron.RenderProcessGoneDetails,
     webContentsId: number,

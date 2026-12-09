@@ -3,7 +3,7 @@ import { deferAppKitSceneMutation } from '../window/desktop-integration/appkit-s
 import { createAppIconImage } from '../window/desktop-integration/app-icon'
 import { translateMain } from '../i18n/main-i18n'
 import { quitAndStopAllSessionsMenuText } from '../menu/app-menu-quit-item'
-import { composeTrayAttentionIcon, tintTrayTemplateForAttention } from './tray-attention-icon'
+import { buildMacTrayAttentionImage, composeTrayAttentionIcon } from './tray-attention-icon'
 import { createMacMenuBarImage, stampMacDevBadge } from './mac-menu-bar-image'
 import { MacMenuBarTray, waitForMacMenuBarRetirement, type TrayMenuItem } from './mac-menu-bar-tray'
 
@@ -50,6 +50,7 @@ let baseTrayImage: NativeImage | null = null
 
 // Remember attention before deferred tray creation so its first image is current.
 let attentionActive = false
+let unreadCount = 0
 
 // Keep dev identity across attention-triggered tooltip rebuilds.
 let devIndicator: { label: string | null } | null = null
@@ -73,33 +74,18 @@ function applyTrayImage(): void {
   }
 
   if (process.platform === 'darwin') {
-    if (attentionActive) {
+    if (unreadCount > 0 || attentionActive) {
       try {
-        // Disabling template tint enables amber attention but requires theme-appropriate literal glyph pixels.
-        const useLightGlyph = nativeTheme.shouldUseDarkColors
-        const attentionImage = composeTrayAttentionIcon(
-          tintTrayTemplateForAttention(baseTrayImage, useLightGlyph)
-        )
-        if (baseTrayImage.getScaleFactors().includes(2)) {
-          // toBitmap reads 1x only; explicitly rebuild the 2x representation for Retina.
-          const retinaAttentionImage = composeTrayAttentionIcon(
-            tintTrayTemplateForAttention(baseTrayImage, useLightGlyph, 2)
-          )
-          attentionImage.addRepresentation({
-            scaleFactor: 2,
-            dataURL: retinaAttentionImage.toDataURL()
-          })
-        }
-        attentionImage.setTemplateImage(false)
-        tray.setImage(attentionImage)
+        tray.setImage(buildMacTrayAttentionImage(baseTrayImage, nativeTheme.shouldUseDarkColors))
         tray.setToolTip(
-          devIndicator
-            ? `${baseTooltip()} - ${translateMain('tray.activityWaitingSuffix', 'activity waiting')}`
-            : translateMain('tray.activityWaiting', 'Orca - activity waiting')
+          unreadCount > 0
+            ? `${baseTooltip()} - ${unreadCount} unread`
+            : devIndicator
+              ? `${baseTooltip()} - ${translateMain('tray.activityWaitingSuffix', 'activity waiting')}`
+              : translateMain('tray.activityWaiting', 'Orca - activity waiting')
         )
         return
       } catch (error) {
-        // Native theme/bell callbacks are not guarded; image failures must fall back rather than escape into main.
         console.warn('[system-tray] macOS attention icon failed; showing plain icon', error)
       }
     }
@@ -110,7 +96,9 @@ function applyTrayImage(): void {
     return
   }
 
-  tray.setImage(attentionActive ? composeTrayAttentionIcon(baseTrayImage) : baseTrayImage)
+  tray.setImage(
+    unreadCount > 0 || attentionActive ? composeTrayAttentionIcon(baseTrayImage) : baseTrayImage
+  )
 }
 
 // Coalesce repaint bursts and read current state in the deferred turn so dropped schedules cannot apply stale icons.
@@ -133,7 +121,7 @@ function watchMacAppearance(): void {
     return
   }
   nativeThemeUpdatedListener = () => {
-    if (attentionActive) {
+    if (unreadCount > 0 || attentionActive) {
       // Appearance callbacks originate inside AppKit; defer native writes.
       scheduleTrayImage()
     }
@@ -344,6 +332,16 @@ export function setTrayAttention(active: boolean): void {
   }
   // Set dedup state synchronously; defer only native scene writes or rapid show/hide races mis-dedupe.
   attentionActive = active
+  scheduleTrayImage()
+}
+
+/** Keeps the macOS menu bar badge dot and tooltip synced with total unread count across window open/close. */
+export function setTrayUnreadCount(count: number): void {
+  const normalized = Number.isFinite(count) ? Math.max(0, Math.trunc(count)) : 0
+  if (unreadCount === normalized) {
+    return
+  }
+  unreadCount = normalized
   scheduleTrayImage()
 }
 

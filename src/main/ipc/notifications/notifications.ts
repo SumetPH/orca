@@ -31,6 +31,19 @@ const NOTIFICATION_PERMISSION_IPC_CHANNELS = [
 ] as const
 
 let stopRuntimeAttentionEvents: (() => void) | undefined
+let activeDeliveryServiceLoader:
+  | (() => Promise<ReturnType<typeof createNotificationDeliveryService>>)
+  | null = null
+
+export async function dispatchMainDesktopNotification(
+  request: NotificationDispatchRequest
+): Promise<NotificationDispatchResult> {
+  if (!activeDeliveryServiceLoader) {
+    return { delivered: false, reason: 'not-supported' }
+  }
+  const deliveryService = await activeDeliveryServiceLoader()
+  return deliveryService.dispatch(request)
+}
 
 export function registerNotificationHandlers(store: Store, runtime?: OrcaRuntimeService): void {
   ipcMain.removeHandler('notifications:getDesktopAwayState')
@@ -243,6 +256,7 @@ export function registerNotificationHandlers(store: Store, runtime?: OrcaRuntime
     }
     return deliveryServicePromise
   }
+  activeDeliveryServiceLoader = getDeliveryService
 
   // A cleared remote prompt must also retire alerts forwarded to this desktop's phones.
   ipcMain.removeHandler('notifications:settleStructuredPrompts')

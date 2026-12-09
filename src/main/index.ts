@@ -1,6 +1,7 @@
 import { app, clipboard, dialog, type BrowserWindow } from 'electron'
 import { isRoutedOrcaDeepLink } from './startup/open-routing/orca-deep-link-url'
 import { createMacAppActivationHandler } from './window/activation/macos-app-activation'
+import { registerNotificationWindowOpener } from './ipc/notifications/native-notification-delivery'
 import {
   isBackgroundLaunch,
   isOrcadSidecarLaunch
@@ -154,6 +155,16 @@ function publishOsOpenedDocuments(): void {
 const handleMacAppActivation = createMacAppActivationHandler({
   getWindow: () => state.mainWindow,
   requestActivation: requestDesktopActivation
+})
+
+registerNotificationWindowOpener(async () => {
+  if (state.isQuitting) {
+    return null
+  }
+  if (state.mainWindow && !state.mainWindow.isDestroyed()) {
+    return state.mainWindow
+  }
+  return openMainWindow()
 })
 
 // Before anything spawns: no child may inherit Orca's std handles.

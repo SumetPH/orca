@@ -47,6 +47,18 @@ export type BotGroupRoomOfSession = {
   threadId: string | undefined
 }
 
+export type WindowlessDesktopAttentionInput = {
+  edge: AgentSessionAttentionEdge
+  news: NonNullable<ReturnType<typeof agentSessionAttentionNews>>
+  scope: AgentSessionExecutionLocation
+  sessionId: string
+  groupRoom: BotGroupRoomOfSession | null
+  tapTarget: { worktreeId: string; paneKey: string }
+  attentionKey: string
+  structuredOrigin: ReturnType<typeof structuredAttentionOrigin>
+  request: NotificationDispatchRequest
+}
+
 export type StructuredAttentionMobileDeliveryDeps = {
   readNotificationSettings: () => NotificationSettings | undefined
   /** In-memory metadata only: a lookup that could wait would let the alert outlive its prompt. */
@@ -65,6 +77,8 @@ export type StructuredAttentionMobileDeliveryDeps = {
   /** Whether the session answers a Slack thread; its replies are written in Slack's markup. */
   repliesInSlack?: (sessionId: string) => boolean
   dispatch: (event: MobileNotificationDispatchEvent) => void
+  /** Desktop banner & unread fallback when no UI renderer is alive (e.g., macOS window closed). */
+  deliverWindowlessDesktop?: (input: WindowlessDesktopAttentionInput) => void
   /** Withdraws a notification this host delivered; a no-op for one it never sent. */
   reconcile: (state: StructuredAttentionState) => void
   now?: () => number
@@ -211,6 +225,8 @@ export function createStructuredAttentionMobileDelivery(
         'agent-task-complete',
         news.agentState
       )
+      const destination = tapDestination(groupRoom, scope, paneKey)
+      const origin = structuredAttentionOrigin(edge)
       deps.dispatch({
         type: 'notification',
         emittedAt: (deps.now ?? Date.now)(),
@@ -218,13 +234,22 @@ export function createStructuredAttentionMobileDelivery(
         ...(!desktopAllowed ? { desktopAllowed: false } : {}),
         title,
         body,
-        ...tapDestination(groupRoom, scope, paneKey),
+        ...destination,
         notificationId: attentionKey,
         attentionKey,
-        ...(structuredAttentionOrigin(edge)
-          ? { structuredOrigin: structuredAttentionOrigin(edge) }
-          : {}),
+        ...(origin ? { structuredOrigin: origin } : {}),
         agentState: news.agentState
+      })
+      deps.deliverWindowlessDesktop?.({
+        edge,
+        news,
+        scope,
+        sessionId,
+        groupRoom,
+        tapTarget: destination,
+        attentionKey,
+        structuredOrigin: origin,
+        request
       })
     },
     reconcile: deps.reconcile
