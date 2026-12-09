@@ -103,3 +103,36 @@ it('defaults off with no badge IPC and no counting work until enabled, then clea
   expect(unreadReads).toBe(readsAfterOff)
   expect(setUnreadDockBadgeCount.mock.calls.length).toBe(callsAfterOff)
 })
+
+it('does not reset the Dock badge to 0 when unmounting while enabled (window close on macOS)', () => {
+  const setUnreadDockBadgeCount = vi.fn().mockResolvedValue(undefined)
+  Object.defineProperty(window, 'api', {
+    value: {
+      ...originalApi,
+      app: {
+        ...originalApi?.app,
+        setUnreadDockBadgeCount
+      }
+    },
+    configurable: true,
+    writable: true
+  })
+
+  const defaultSettings = createGlobalSettingsFixture()
+  useAppStore.setState({
+    settings: {
+      ...defaultSettings,
+      notifications: { ...defaultSettings.notifications, dockUnreadBadge: true }
+    },
+    worktreesByRepo: {
+      'repo-1': [makeWorktree({ id: 'repo-1::/a', repoId: 'repo-1', isUnread: true })]
+    }
+  })
+
+  const { unmount } = render(<UnreadDockBadgeSync floatingTerminalOpen={false} />)
+  expect(setUnreadDockBadgeCount).toHaveBeenLastCalledWith(1)
+
+  const callsBeforeUnmount = setUnreadDockBadgeCount.mock.calls.length
+  unmount()
+  expect(setUnreadDockBadgeCount.mock.calls.length).toBe(callsBeforeUnmount)
+})

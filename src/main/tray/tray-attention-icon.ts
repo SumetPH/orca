@@ -67,3 +67,20 @@ export function composeTrayAttentionIcon(base: NativeImage): NativeImage {
 
   return nativeImage.createFromBitmap(bitmap, { width, height })
 }
+
+/** Builds a theme-tinted macOS attention icon (including 2x Retina representation when present). */
+export function buildMacTrayAttentionImage(base: NativeImage, useLightGlyph: boolean): NativeImage {
+  const attentionImage = composeTrayAttentionIcon(tintTrayTemplateForAttention(base, useLightGlyph))
+  if (base.getScaleFactors().includes(2)) {
+    // toBitmap reads 1x only; explicitly rebuild the 2x representation for Retina.
+    const retinaAttentionImage = composeTrayAttentionIcon(
+      tintTrayTemplateForAttention(base, useLightGlyph, 2)
+    )
+    attentionImage.addRepresentation({
+      scaleFactor: 2,
+      dataURL: retinaAttentionImage.toDataURL()
+    })
+  }
+  attentionImage.setTemplateImage(false)
+  return attentionImage
+}

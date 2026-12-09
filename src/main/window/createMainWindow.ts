@@ -252,8 +252,12 @@ export function createMainWindow(
   })
 
   mainWindow.on('closed', () => {
-    // Why: macOS keeps Orca running with no renderer to keep the count current.
-    setUnreadDockBadgeCount(0)
+    // Sync from persisted store on window close so macOS keeps Dock and menu-bar unread counts current without a renderer.
+    if (opts?.onWindowClosedSyncUnread) {
+      opts.onWindowClosedSyncUnread()
+    } else {
+      setUnreadDockBadgeCount(0)
+    }
     closeDashboardPopout()
     closeWorkspaceSpaceWindow()
     state.clearInitialRevealFallbackTimer()

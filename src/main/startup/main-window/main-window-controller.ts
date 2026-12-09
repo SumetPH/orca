@@ -21,6 +21,7 @@ import {
   notifyMainWindowHidden
 } from '../../window/visibility/main-window-visibility'
 import { setTrayAttention } from '../../tray/system-tray'
+import { syncUnreadIndicatorsFromStore } from '../../dock/unread-badge'
 import { createSystemTrayDeferred } from './main-window-actions'
 import { showRendererRecoveryPrompt } from './main-window-renderer-recovery-prompt'
 import { attachMainWindowCoreServices } from './main-window-core-services'
@@ -107,6 +108,11 @@ export async function openMainWindow(options: MainWindowOpenOptions = {}): Promi
     onQuitAborted: () => {
       state.isQuitting = false
       clearExpectedRendererReload()
+    },
+    onWindowClosedSyncUnread: () => {
+      if (!state.isQuitting) {
+        syncUnreadIndicatorsFromStore(state.store)
+      }
     },
     onRendererProcessGone: (details, webContentsId, liveness) => {
       recordProcessGoneCrash(

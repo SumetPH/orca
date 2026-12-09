@@ -20,6 +20,8 @@ import { quitProcess } from '../startup/quit/process-quit-request'
 import type { Store } from '../persistence/loading-store/store'
 import { getDevInstanceIdentity } from '../startup/profile-startup/dev-instance-identity'
 import { setUnreadDockBadgeCount } from '../dock/unread-badge'
+import { countUnreadWorkspaces } from '../runtime/workspaces/metadata/unread-workspace-count'
+import { setTrayUnreadCount } from '../tray/system-tray'
 import {
   destroySystemTray,
   inspectSystemTrayForQA,
@@ -294,6 +296,7 @@ export function registerAppHandlers(store: Store, options: RegisterAppHandlersOp
 
   ipcMain.handle('app:setUnreadDockBadgeCount', (_event, count: number) => {
     setUnreadDockBadgeCount(Number.isFinite(count) ? count : 0)
+    setTrayUnreadCount(countUnreadWorkspaces(store))
   })
 
   ipcMain.handle(

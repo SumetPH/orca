@@ -35,6 +35,7 @@ vi.mock('../window/desktop-integration/app-icon', () => ({ createAppIconImage: v
 vi.mock('../i18n/main-i18n', () => ({ translateMain: (_key: string, text: string) => text }))
 vi.mock('../menu/app-menu-quit-item', () => ({ quitAndStopAllSessionsMenuText: () => 'Quit' }))
 vi.mock('./tray-attention-icon', () => ({
+  buildMacTrayAttentionImage: () => image,
   composeTrayAttentionIcon: () => image,
   tintTrayTemplateForAttention: () => image
 }))

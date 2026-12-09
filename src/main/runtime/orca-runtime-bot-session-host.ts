@@ -110,6 +110,7 @@ export abstract class OrcaRuntimeWithBotSessionHost extends OrcaRuntimeWithBots 
         ),
       readBotWorkspacePlace: (scope: Muted[1]) =>
         this.readBotWorkspacePlace(scope.workspaceId, scope.executionHostId),
+      readBotForWorkspace: (workspaceId: string) => this.wiredBotLookup.byHomeList(workspaceId)[0],
       readBotGroupRoom: (sessionId: string) => this.botSessions.groupRoomOf(sessionId),
       repliesInSlack: (id: string) => !!this.store && sessionRepliesInSlack(this.store, id)
     }

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, type ReactElement } from 'react'
+import { useEffect, useMemo, useRef, type ReactElement } from 'react'
 import { createUnreadBadgeCountSelector } from '@/attention/unread/unread-badge-count-selector'
 import { useAppStore } from '@/store/index'
 import { selectFloatingWorkspaceHasUnread } from '@/store/workspaces/floating/floating-workspace-unread-selector'
@@ -36,7 +36,6 @@ function ActiveUnreadDockBadgeSync({
   useEffect(() => {
     setUnreadDockBadgeCountBestEffort(unreadCount)
   }, [unreadCount])
-  useEffect(() => () => setUnreadDockBadgeCountBestEffort(0), [])
 
   return null
 }
@@ -48,6 +47,14 @@ export function UnreadDockBadgeSync({
   floatingTerminalOpen: boolean
 }): ReactElement | null {
   const enabled = useAppStore((s) => s.settings?.notifications?.dockUnreadBadge === true)
+  const wasEnabled = useRef(enabled)
+  useEffect(() => {
+    // Clear the Dock badge only when the user turns the preference off, not when a window closes on macOS.
+    if (wasEnabled.current && !enabled) {
+      setUnreadDockBadgeCountBestEffort(0)
+    }
+    wasEnabled.current = enabled
+  }, [enabled])
   if (!enabled) {
     return null
   }
