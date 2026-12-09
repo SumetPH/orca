@@ -14,6 +14,10 @@ import type { AutomationHostCatalogEntry } from './hosts/automation-host-catalog
 import type { AutomationCreateDestination } from './authoring/automation-create-destination'
 import type { AutomationListRow } from './listing/automation-list-row-identity'
 import {
+  loadAutomationListSort,
+  saveAutomationListSort
+} from './listing/automation-list-sort-storage'
+import {
   botListFilter,
   type AutomationListFilter,
   type AutomationListSort
@@ -69,7 +73,11 @@ export function useAutomationsPageLocalState(store: AutomationsPageStoreState) {
   const [listFilter, setListFilter] = useState<AutomationListFilter>(() =>
     botListFilter(useAppStore.getState().automationsPageBotFilterRequest)
   )
-  const [listSort, setListSort] = useState<AutomationListSort | null>(null)
+  const [listSort, setListSortState] = useState(loadAutomationListSort)
+  const setListSort = useCallback((sort: AutomationListSort | null) => {
+    setListSortState(sort)
+    saveAutomationListSort(sort)
+  }, [])
   const [createOpen, setCreateOpen] = useState(false)
   const [editingAutomationId, setEditingAutomationId] = useState<string | null>(null)
   const [editingRowKey, setEditingRowKey] = useState<string | null>(null)
