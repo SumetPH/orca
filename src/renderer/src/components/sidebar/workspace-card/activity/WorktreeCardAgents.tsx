@@ -72,21 +72,26 @@ function WorktreeCardAgentsGate({
   const display = useWorktreeAgentDisplay()
   const compact = display.agentActivityDisplayMode === 'compact'
   const expansion = useWorktreeAgentExpansionState(worktreeId, executionHostId)
+  const { compactRootListExpanded, expandByDefault } = expansion
   const pickingSendTarget = useIsWorktreePickingSendTarget(worktreeId, newCardStyle && compact)
-  const foldedInNewStyle =
-    newCardStyle && compact && !pickingSendTarget && !expansion.compactRootListExpanded
+  const foldedInNewStyle = newCardStyle && compact && !pickingSendTarget && !compactRootListExpanded
   const rootRef = useRef<HTMLDivElement | null>(null)
-  const previousExpanded = useRef(expansion.compactRootListExpanded)
+  const previousExpansion = useRef({ compactRootListExpanded, expandByDefault })
   useLayoutEffect(() => {
-    const wasExpanded = previousExpanded.current
-    previousExpanded.current = expansion.compactRootListExpanded
-    if (!wasExpanded && expansion.compactRootListExpanded && compact) {
+    const previous = previousExpansion.current
+    previousExpansion.current = { compactRootListExpanded, expandByDefault }
+    if (
+      !previous.compactRootListExpanded &&
+      compactRootListExpanded &&
+      previous.expandByDefault === expandByDefault &&
+      compact
+    ) {
       // Defer reveal one frame to avoid synchronous sidebar layout during the opening animation.
       const handle = requestAnimationFrame(() => revealCompactAgentCard(rootRef.current))
       return () => cancelAnimationFrame(handle)
     }
     return undefined
-  }, [compact, expansion.compactRootListExpanded])
+  }, [compact, compactRootListExpanded, expandByDefault])
   if (foldedInNewStyle) {
     return null
   }

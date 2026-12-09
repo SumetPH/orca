@@ -1,4 +1,5 @@
 import { useCallback, useSyncExternalStore } from 'react'
+import { useAppStore } from '@/store'
 import type { ExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
 import {
   composeWorktreeHostIdentity,
@@ -9,15 +10,14 @@ export type WorktreeAgentExpansionState = {
   // Child lists start collapsed so spawning subagents cannot grow the card and shift the sidebar.
   expandedLineageParents: ReadonlySet<string>
   expandedIdleChildGroups: ReadonlySet<string>
-  compactRootListExpanded: boolean
+  compactRootListExpanded?: boolean
 }
 
 const EMPTY_PANE_KEYS: ReadonlySet<string> = new Set()
 
 const DEFAULT_EXPANSION_STATE: WorktreeAgentExpansionState = {
   expandedLineageParents: EMPTY_PANE_KEYS,
-  expandedIdleChildGroups: EMPTY_PANE_KEYS,
-  compactRootListExpanded: false
+  expandedIdleChildGroups: EMPTY_PANE_KEYS
 }
 
 // Retain disclosures across virtualizer/lineage remounts in a bounded renderer-session cache; reload resets them.
@@ -57,7 +57,7 @@ function persistExpansionState(
   // Refresh LRU order and retain only non-default disclosures.
   expansionByKey.delete(key)
   if (
-    state.compactRootListExpanded ||
+    state.compactRootListExpanded !== undefined ||
     state.expandedLineageParents.size > 0 ||
     state.expandedIdleChildGroups.size > 0
   ) {
@@ -75,10 +75,14 @@ export function expandWorktreeAgentList(
 ): void {
   const key = expansionKey(worktreeId, executionHostId)
   const base = readExpansionState(key)
-  if (base.compactRootListExpanded) {
+  const expandByDefault = useAppStore.getState().expandWorktreeAgentsByDefault
+  if (base.compactRootListExpanded ?? expandByDefault) {
     return
   }
-  persistExpansionState(key, { ...base, compactRootListExpanded: true })
+  persistExpansionState(key, {
+    ...base,
+    compactRootListExpanded: expandByDefault ? undefined : true
+  })
   notifyExpansion(key)
 }
 
@@ -115,6 +119,7 @@ export type WorktreeAgentExpansionControls = {
   expandedLineageParents: ReadonlySet<string>
   expandedIdleChildGroups: ReadonlySet<string>
   compactRootListExpanded: boolean
+  expandByDefault: boolean
   toggleLineageParent: (paneKey: string) => void
   toggleIdleChildGroup: (parentPaneKey: string) => void
   toggleCompactRootList: () => void
@@ -130,6 +135,7 @@ export function useWorktreeAgentExpansionState(
   executionHostId: ExecutionHostId | undefined,
   enabled = true
 ): WorktreeAgentExpansionControls {
+  const expandByDefault = useAppStore((s) => enabled && s.expandWorktreeAgentsByDefault)
   const key = expansionKey(worktreeId, executionHostId)
   const subscribe = useCallback((listener: () => void) => subscribeExpansion(key, listener), [key])
   const getSnapshot = useCallback(() => readExpansionState(key), [key])
@@ -168,13 +174,18 @@ export function useWorktreeAgentExpansionState(
 
   const toggleCompactRootList = useCallback(() => {
     const base = readExpansionState(key)
-    commit({ ...base, compactRootListExpanded: !base.compactRootListExpanded })
-  }, [commit, key])
+    const expanded = !(base.compactRootListExpanded ?? expandByDefault)
+    commit({
+      ...base,
+      compactRootListExpanded: expanded === expandByDefault ? undefined : expanded
+    })
+  }, [commit, expandByDefault, key])
 
   return {
     expandedLineageParents: current.expandedLineageParents,
     expandedIdleChildGroups: current.expandedIdleChildGroups,
-    compactRootListExpanded: current.compactRootListExpanded,
+    compactRootListExpanded: current.compactRootListExpanded ?? expandByDefault,
+    expandByDefault,
     toggleLineageParent,
     toggleIdleChildGroup,
     toggleCompactRootList

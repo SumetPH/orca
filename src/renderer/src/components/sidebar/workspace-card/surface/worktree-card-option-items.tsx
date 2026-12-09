@@ -61,6 +61,24 @@ function AgentModelProperty(): React.JSX.Element {
   )
 }
 
+function ExpandWorktreeAgentsProperty(): React.JSX.Element {
+  const t = useTranslate()
+  const expanded = useAppStore((s) => s.expandWorktreeAgentsByDefault)
+  const persistedUIReady = useAppStore((s) => s.persistedUIReady)
+  return (
+    <DropdownMenuCheckboxItem
+      checked={expanded}
+      disabled={!persistedUIReady}
+      onCheckedChange={(checked) =>
+        getAppStoreState().setExpandWorktreeAgentsByDefault(checked === true)
+      }
+      onSelect={(e) => e.preventDefault()}
+    >
+      {t('sidebar.cardProperties.expandWorktreeAgentsByDefault', 'Expand agent list by default')}
+    </DropdownMenuCheckboxItem>
+  )
+}
+
 /** "Card display": the experimental card style's property rows. */
 export function WorktreeCardDisplayMenuItem({
   preserveWorkspaceBoardOpen
@@ -118,6 +136,7 @@ export function WorktreeCardDisplayMenuItem({
           </DropdownMenuCheckboxItem>
         ))}
         <AgentModelProperty />
+        <ExpandWorktreeAgentsProperty />
       </DropdownMenuSubContent>
     </DropdownMenuSub>
   )
@@ -205,6 +224,7 @@ export function WorktreeCardPropertiesMenuItem({
           </DropdownMenuCheckboxItem>
         ))}
         <AgentModelProperty />
+        <ExpandWorktreeAgentsProperty />
         <DropdownMenuSeparator />
         <DropdownMenuLabel>
           {t(
