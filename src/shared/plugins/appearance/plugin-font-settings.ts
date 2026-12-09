@@ -7,7 +7,11 @@ import { defaultTerminalFontFamily } from '../../terminal/appearance/terminal-pl
 export function pluginFontSettingsAfterRemoval(
   settings: Pick<
     GlobalSettings,
-    'appFontFamily' | 'terminalFontFamily' | 'editorFontFamily' | 'nativeChatAppearance'
+    | 'appFontFamily'
+    | 'terminalFontFamily'
+    | 'editorFontFamily'
+    | 'markdownFontFamily'
+    | 'nativeChatAppearance'
   >,
   pluginKey: string
 ): Partial<GlobalSettings> {
@@ -20,6 +24,9 @@ export function pluginFontSettingsAfterRemoval(
   }
   if (isPluginFontFamilyOf(settings.editorFontFamily, pluginKey)) {
     update.editorFontFamily = ''
+  }
+  if (isPluginFontFamilyOf(settings.markdownFontFamily, pluginKey)) {
+    update.markdownFontFamily = ''
   }
   const chat = settings.nativeChatAppearance
   if (chat && isPluginFontFamilyOf(chat.fontFamily, pluginKey)) {

@@ -1721,6 +1721,12 @@
         "editor": "Editor",
         "diffs": "Diffs"
       },
+      "markdownFontFamily": {
+        "title": "Markdown font family",
+        "description": "Font for text in the rich editor and preview. Leave empty to follow the app font.",
+        "default": "Same as app font",
+        "keywords": "markdown font family typography preview rich editor"
+      },
       "editor": {
         "sideBySide": "Side-by-side diffs",
         "inline": "Inline diffs",

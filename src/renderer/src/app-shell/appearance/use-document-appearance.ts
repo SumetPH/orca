@@ -54,6 +54,7 @@ export function useDocumentAppearance(): void {
   const appFontFamily = useAppStore((s) => s.settings?.appFontFamily)
   const codeFontSmoothing = useAppStore((s) => s.settings?.codeFontSmoothing)
   const editorFontFamily = useAppStore((s) => s.settings?.editorFontFamily)
+  const markdownFontFamily = useAppStore((s) => s.settings?.markdownFontFamily)
   usePluginIconThemeActivation(useAppStore((s) => s.settings?.pluginIconTheme))
   usePluginFontRegistration()
   const reduceEffects = useReduceVisualEffects(useAppStore((s) => s.settings?.reduceVisualEffects))
@@ -164,6 +165,15 @@ export function useDocumentAppearance(): void {
   useEffect(() => {
     applyMarkdownCodeFontFamily(editorFontFamily)
   }, [editorFontFamily])
+
+  useEffect(() => {
+    const style = document.documentElement.style
+    if (typeof markdownFontFamily === 'string' && markdownFontFamily.trim()) {
+      style.setProperty('--markdown-font-family', buildAppFontFamily(markdownFontFamily))
+    } else {
+      style.removeProperty('--markdown-font-family')
+    }
+  }, [markdownFontFamily])
 
   useEffect(() => {
     // WebGL glyph atlases keep the smoothing they were created with; rebuild only on a real change.

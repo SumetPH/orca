@@ -20,6 +20,7 @@
 
 /* Why: padding, not max-width, keeps the body full width so annotated blocks can hang their rail into it. */
 .markdown-preview > .markdown-body {
+  font-family: var(--markdown-font-family, inherit);
   --md-measure: calc(var(--markdown-reading-measure-em) * 1em);
   --md-rail-space: 0px;
   /* Why: main's min(28cqw, 300px) of the shell, measured against the scroller's 64px-narrower content box. */
@@ -321,20 +322,22 @@
 
   .markdown-annotation-block,
   .markdown-annotation-list-block {
-    display: block;
+    display: flow-root;
     margin-right: 0;
   }
 
   .markdown-annotation-controls {
-    margin-top: 6px;
-  }
-
-  .markdown-annotation-add {
     position: static;
   }
 
+  /* Keep the idle button in the gutter so it doesn't add a line to every block. */
+  .markdown-annotation-add {
+    right: -26px;
+    left: auto;
+  }
+
   .markdown-annotation-composer,
-  .markdown-annotation-note-stack {
+  .markdown-annotation-note-stack:not(:empty) {
     margin-top: 6px;
   }
 }

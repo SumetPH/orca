@@ -544,6 +544,10 @@
   outline: none;
 }
 
+.rich-markdown-editor-shell .rich-markdown-editor {
+  font-family: var(--markdown-font-family, inherit);
+}
+
 .rich-markdown-editor p.is-editor-empty:first-child::before {
   content: attr(data-placeholder);
   float: left;

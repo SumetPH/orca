@@ -1,7 +1,9 @@
-/** Opt-in code-editor typography; every unset key keeps the rendering Orca had before it existed. */
+/** Opt-in editor typography overrides. */
 export type EditorTypographySettings = {
   /** Opt-in code-editor font; empty (the default) keeps following `terminalFontFamily`. */
   editorFontFamily?: string
+  /** Font for rendered Markdown text. Empty follows the app font. */
+  markdownFontFamily?: string
   /** Opt-in code-editor base size in px; unset keeps following `terminalFontSize`. */
   editorFontSize?: number
   /** Opt-in code-editor weight (100–900); unset keeps Monaco's regular weight. */

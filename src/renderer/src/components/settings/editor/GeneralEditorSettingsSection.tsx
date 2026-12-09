@@ -15,6 +15,7 @@ import { SettingsSegmentedControl, SettingsSwitchRow } from '../form-controls/Se
 import { useTranslate } from '@/i18n/use-translate'
 import { RichMarkdownSpellcheckSetting } from './RichMarkdownSpellcheckSetting'
 import { MarkdownDefaultViewSetting } from './MarkdownDefaultViewSetting'
+import { MarkdownFontFamilySetting } from './MarkdownFontFamilySetting'
 import { DiffFileEncodingSettings } from './DiffFileEncodingSettings'
 import { DiffShowWhitespaceSetting } from './DiffShowWhitespaceSetting'
 import { EditorWordWrapSetting } from './EditorWordWrapSetting'
@@ -363,6 +364,12 @@ export function GeneralEditorSettingsSection({
       </SettingsGroup>
       <SettingsGroup title={t('settings.general.editorGroups.markdown', 'Markdown')}>
         <MarkdownDefaultViewSetting settings={settings} />
+        <MarkdownFontFamilySetting
+          settings={settings}
+          updateSettings={updateSettings}
+          fontSuggestions={fontSuggestions}
+          onRequestFontSuggestions={onRequestFontSuggestions}
+        />
         <RichMarkdownSpellcheckSetting settings={settings} updateSettings={updateSettings} />
         <SearchableSetting
           id={GENERAL_SETTING_ANCHORS.reviewNotes}

@@ -8,6 +8,7 @@ import { getFormatOnSaveSearchEntry } from './EditorFormatOnSaveSetting'
 import { getInsertFinalNewlineSearchEntry } from './EditorInsertFinalNewlineSetting'
 import { getEndOfLineSearchEntry } from './EditorEndOfLineSetting'
 import { getDiffEncodingSearchEntries } from './DiffFileEncodingSettings'
+import { getMarkdownFontFamilySearchEntry } from './MarkdownFontFamilySetting'
 
 export const getGeneralEditorSearchDescriptors = createLocalizedCatalog(() => [
   generalSetting(GENERAL_SETTING_ANCHORS.formatOnSave, getFormatOnSaveSearchEntry()),
@@ -159,6 +160,7 @@ export const getGeneralEditorSearchDescriptors = createLocalizedCatalog(() => [
       ...translateSearchKeyword('auto.components.settings.general.search.markdownRichKw', 'rich')
     ]
   }),
+  generalSetting(GENERAL_SETTING_ANCHORS.markdownFontFamily, getMarkdownFontFamilySearchEntry()),
   generalSetting(GENERAL_SETTING_ANCHORS.spellcheck, {
     title: translate(
       'auto.components.settings.general.search.8ad175042b',
