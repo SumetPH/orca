@@ -18,6 +18,7 @@ type AutomationListSearchFieldProps = {
   onClear: () => void
   onArrowNavigate?: (key: AutomationListArrowKey) => void
   onEnter?: () => void
+  onBlur?: () => void
 }
 
 export function AutomationListSearchField({
@@ -26,7 +27,8 @@ export function AutomationListSearchField({
   onQueryChange,
   onClear,
   onArrowNavigate,
-  onEnter
+  onEnter,
+  onBlur
 }: AutomationListSearchFieldProps): React.JSX.Element {
   const t = useTranslate()
   const inputRef = useRef<HTMLInputElement>(null)
@@ -67,6 +69,7 @@ export function AutomationListSearchField({
           adornment={hasText ? (isTooLarge ? 'warningAndClear' : 'trailing') : 'shortcut'}
           focusFeedback="border"
           onChange={(event) => onQueryChange(event.target.value)}
+          onBlur={onBlur}
           onKeyDown={(event) => {
             if (
               onArrowNavigate &&

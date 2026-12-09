@@ -20661,6 +20661,16 @@
           "sortedAscending": "{{value0}}, sorted ascending",
           "sortedDescending": "{{value0}}, sorted descending"
         },
+        "AutomationListSortMenu": {
+          "sort": "Sort",
+          "defaultOrder": "Default order",
+          "nameAscending": "Name (A–Z)",
+          "nameDescending": "Name (Z–A)",
+          "nextRunSoonest": "Next run (soonest first)",
+          "nextRunLatest": "Next run (latest first)",
+          "lastRunNewest": "Last run (newest first)",
+          "lastRunOldest": "Last run (oldest first)"
+        },
         "emptyState": {
           "unknownHost": "this host",
           "hostLoading": "Loading host…",

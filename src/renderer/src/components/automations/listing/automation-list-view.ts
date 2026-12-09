@@ -1,4 +1,5 @@
 import type { TuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent'
+import { hasAutomationSchedule } from '../../../../../shared/automation-event-triggers'
 import { hostStableKey } from '../../../../../shared/automations/ownership/automation-owner-key'
 import type { AutomationListRow } from './automation-list-row-identity'
 import { runsOnChatAgent } from '../authoring/automation-bot-runs-in-chat'
@@ -14,7 +15,7 @@ import { rowOnBotHost, type AutomationListBotHost } from './automation-list-bot-
 
 export type AutomationListStatusFilter = 'all' | 'enabled' | 'paused'
 export type AutomationListLastRunFilter = 'all' | 'failed' | 'succeeded' | 'never'
-export type AutomationListSortField = 'name' | 'lastRun'
+export type AutomationListSortField = 'name' | 'nextRun' | 'lastRun'
 export type AutomationListSortDirection = 'asc' | 'desc'
 
 export type AutomationListSort = {
@@ -29,6 +30,7 @@ export type AutomationListViewItem =
       id: string
       name: string
       enabled: boolean
+      nextRunAt: number | null
       lastRunAt: number | null
       lastRun: AutomationLastRunSnapshot
       agentId: TuiAgent
@@ -39,6 +41,7 @@ export type AutomationListViewItem =
       id: string
       name: string
       enabled: boolean
+      nextRunAt: number | null
       lastRunAt: number | null
       lastRun: AutomationLastRunSnapshot
       agentId: null
@@ -140,26 +143,36 @@ export function buildAutomationListViewItems(
   t?: Translate
 ): AutomationListViewItem[] {
   const locals: AutomationListViewItem[] = rows.map((row) => {
-    // Why: the same snapshot the row cell renders, so the sort matches the column.
+    // Use the same last-run snapshot as the table cell.
     const lastRun = getAutomationRowLastRunSnapshot(row, t)
+    const { enabled, name, nextRunAt, agentId } = row.automation
     return {
       kind: 'local',
       id: row.key,
-      name: row.automation.name,
-      enabled: row.automation.enabled,
+      name,
+      enabled,
+      nextRunAt:
+        enabled &&
+        nextRunAt > 0 &&
+        Number.isFinite(nextRunAt) &&
+        hasAutomationSchedule(row.automation)
+          ? nextRunAt
+          : null,
       lastRunAt: lastRun.at,
       lastRun,
-      agentId: row.automation.agentId,
+      agentId,
       row
     }
   })
   const externals: AutomationListViewItem[] = externalEntries.map((entry) => {
     const lastRun = getExternalAutomationLastRunSnapshot(entry.job, t)
+    const nextRunAt = Date.parse(entry.job.nextRunAt ?? '')
     return {
       kind: 'external',
       id: entry.key,
       name: entry.job.name,
       enabled: entry.job.enabled,
+      nextRunAt: entry.job.enabled && Number.isFinite(nextRunAt) ? nextRunAt : null,
       lastRunAt: lastRun.at,
       lastRun,
       agentId: null,
@@ -253,14 +266,20 @@ export function sortAutomationListViewItems(
     return [...items]
   }
   const next = [...items]
+  const { field, direction } = sort
   const compareNames =
-    sort.field === 'name' ? new Intl.Collator(locale, { sensitivity: 'base' }).compare : null
+    field === 'name' ? new Intl.Collator(locale, { sensitivity: 'base' }).compare : null
   next.sort((left, right) => {
+    if (field === 'nextRun' && (left.nextRunAt === null) !== (right.nextRunAt === null)) {
+      return left.nextRunAt === null ? 1 : -1
+    }
     const compared = compareNames
       ? compareNames(left.name, right.name)
-      : (left.lastRunAt ?? 0) - (right.lastRunAt ?? 0)
+      : field === 'nextRun'
+        ? (left.nextRunAt ?? 0) - (right.nextRunAt ?? 0)
+        : (left.lastRunAt ?? 0) - (right.lastRunAt ?? 0)
     if (compared !== 0) {
-      return sort.direction === 'asc' ? compared : -compared
+      return direction === 'asc' ? compared : -compared
     }
     return left.id.localeCompare(right.id)
   })

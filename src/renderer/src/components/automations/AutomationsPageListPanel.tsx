@@ -10,7 +10,6 @@ import type { AutomationsPageController } from './use-automations-page-controlle
 import { AutomationsListPanel } from './listing/AutomationsListPanel'
 import { AutomationsPageSkeleton } from './AutomationsPageSkeleton'
 import { preloadAutomationsEditorDialog } from './LazyAutomationsPageEditorDialog'
-import { nextAutomationListSort } from './listing/automation-list-view'
 import { ExternalAutomationUncheckedHostsLine } from './external/ExternalAutomationUncheckedHostsLine'
 import { externalAutomationScopeKey } from './external/external-automation-scope-keys'
 import { AUTOMATIONS_FLUSH_BAND_CLASS } from './use-automations-list-chrome'
@@ -72,7 +71,6 @@ export function AutomationsPageListPanel({
     hasListItems,
     hasFilteredListItems,
     isListSearchQueryTooLarge,
-    selectedRow,
     searchCounts
   } = list
   const onListFilterChange = (next: typeof listFilter): void => {
@@ -157,11 +155,7 @@ export function AutomationsPageListPanel({
           }}
           sortedListItems={list.sortedListItems}
           listSort={local.listSort}
-          onListSortChange={(field) =>
-            local.setListSort(nextAutomationListSort(local.listSort, field))
-          }
-          selectedRowKey={selectedRow?.key ?? null}
-          selectedExternalKey={local.selectedExternalKey}
+          onListSortChange={local.setListSort}
           relativeNow={relativeNow}
           repoMap={repoMap}
           worktreeMap={worktreeMap}
