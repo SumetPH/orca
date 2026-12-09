@@ -2,7 +2,7 @@
    draft looks like the message it becomes. The text itself never changes. */
 
 .nc-md-strong {
-  font-weight: 600;
+  font-weight: var(--chat-font-weight-semibold, 600);
   color: var(--chat-bold-foreground, currentColor);
 }
 
@@ -59,7 +59,7 @@
 .nc-md-h1,
 .nc-md-h2,
 .nc-md-h3 {
-  font-weight: 600;
+  font-weight: var(--chat-font-weight-semibold, 600);
 }
 
 .nc-md-h1 {
